@@ -42,36 +42,6 @@ NTypes::GyroscopeData unbiasGyro(const NTypes::GyroscopeData &data, const NTypes
     };
 }
 
-
-// returns whether or not we should reset our upcounter
-bool actual_effort(int upcounter, float wanted_effort, bool out_of_bounds, uint16_t *state, float *effort){
-    if (out_of_bounds){
-        *state = StateOutOfPitchBounds;
-        *effort = 0;
-        return false;
-    }
-
-    // extending/extended
-    if (upcounter < MAXIMUM_EFFORT_ITERATIONS){
-        *effort = wanted_effort;
-        *state = StateMaximumEffort;
-        return false;
-    }
-    // retracting
-    if (upcounter < MAXIMUM_EFFORT_ITERATIONS + DEAD_TIME_ITERATIONS){
-        *effort = 0;
-        *state = StateWaitingToSettle;
-        return false;
-    }
-    if (upcounter < MAXIMUM_EFFORT_ITERATIONS + DEAD_TIME_ITERATIONS + OBSERVATION_TIME_ITERATIONS){
-        *effort = 0;
-        *state = StateJustLooking;
-    }
-    *state = StateJustLooking;
-    // if on the last step before rollover, reset to 0
-    return upcounter == (MAXIMUM_EFFORT_ITERATIONS + DEAD_TIME_ITERATIONS + OBSERVATION_TIME_ITERATIONS - 1);
-}
-
 int main() {
 
     EnableServo();
@@ -131,7 +101,7 @@ int main() {
         NBoost::FeedDetector(vertical);
 
         float altMeters = NModel::AltitudeMetersFromPressureKPa(packet.pressureRaw) - NPreBoost::GetGroundLevelASL();
-        NModel::FeedKalman(altMeters, vertical, false); // always use real barometer data before boost (no servo extension yet)
+        NModel::FeedKalman(altMeters, vertical);
         NModel::FillPacketWithKalmanInformation(packet.kalmanInnovation, packet.kalmanState);
 
         packet.effort = 0; // no fun until after burnout
@@ -157,7 +127,6 @@ int main() {
     uint32_t preboostWriteHead = 0;
 
     // normal flight time
-    uint16_t upcounter = 0;
     for (uint32_t i = 0; i < NUM_FLIGHT_PACKETS; i++) {
         RETURN0_IF_CANCELLED;
         k_timer_status_sync(&measurement_timer);
@@ -176,26 +145,15 @@ int main() {
         NModel::FillPacketWithOrientationMatrix(packet.orientationMatrix);
 
 
-        bool shouldntTrustBarom = (upcounter < MAXIMUM_EFFORT_ITERATIONS + DEAD_TIME_ITERATIONS);
-        NModel::FeedKalman(altMeters, vertical, shouldntTrustBarom && !preLockout);
+        NModel::FeedKalman(altMeters, vertical);
         NModel::FillPacketWithKalmanInformation(packet.kalmanInnovation, packet.kalmanState);
 
         packet.effort = NModel::CalcActuatorEffort(packet.kalmanState.estAltitude, packet.kalmanState.estVelocity);
 
         if (!preLockout) {
-            float actual_effort_value = 0;
-            uint16_t state = 0;
-            bool need_to_reset = actual_effort(upcounter, packet.effort, NModel::EverWentOutOfBounds(), &state, &actual_effort_value);
-            packet.controller_state = (state << STATE_LOCATION) | (upcounter & UPCOUNTER_BITMASK);
-            SetServoEffort(actual_effort_value);
-            upcounter++;
-            if (need_to_reset){
-                upcounter = 0;
-            }
+            SetServoEffort(packet.effort);
         } else {
             packet.controller_state = StatePrelockout;
-            upcounter = 0;
-            // don't start counting yet
         }
 
         NStorage::WriteFlightPacket(i, &packet);

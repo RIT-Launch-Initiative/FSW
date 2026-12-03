@@ -32,7 +32,7 @@ static Matrix<3, 3> gyroOrientation = Matrix<3, 3>::Identity();
 static bool everWentOutOfBounds = false;
 
 Matrix<4, 1> kalmanPredictAndUpdate(const Matrix<4, 1>& state, const float altitudeMeters,
-                                    const float verticalAccelerationMS2, bool ignoreBarom) {
+                                    const float verticalAccelerationMS2) {
 
     // change via physics model
     Matrix<4, 1> x_prior = state_transition_matrix * state; // x_prior
@@ -41,7 +41,7 @@ Matrix<4, 1> kalmanPredictAndUpdate(const Matrix<4, 1>& state, const float altit
 
     Matrix<2, 1> sensorIn = Matrix<2, 1>::Column({altitudeMeters, verticalAccelerationMS2});
 
-    Matrix<2, 2> kalman_measure_cov = ignoreBarom ? kalman_measure_cov_BAD_BAROM : kalman_measure_cov_FINE_BAROM;
+    Matrix<2, 2> kalman_measure_cov = kalman_measure_cov_FINE_BAROM;
 
     Matrix<2, 2> S = kalman_output_matrix * P_prior * kalman_output_matrix.Transpose() + kalman_measure_cov;
     auto Sinv_maybe = inv2x2(S);
@@ -66,8 +66,8 @@ Matrix<4, 1> kalmanPredictAndUpdate(const Matrix<4, 1>& state, const float altit
     return x_post;
 }
 
-void FeedKalman(float altitudeMeters, float verticalAccelerationMS2, bool ignoreBarometer) {
-    kalmanPredictAndUpdate(kalman_state, altitudeMeters, verticalAccelerationMS2, ignoreBarometer);
+void FeedKalman(float altitudeMeters, float verticalAccelerationMS2) {
+    kalmanPredictAndUpdate(kalman_state, altitudeMeters, verticalAccelerationMS2);
 }
 KalmanState LastKalmanState() {
     return {
