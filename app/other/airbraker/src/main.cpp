@@ -68,7 +68,6 @@ int main() {
 
     Packet packet{
         .timestamp = 0,
-        .controller_state = StatePrelockout,
         .tempRaw = 0,
         .pressureRaw = 0,
         .accelRaw = 0,
@@ -105,7 +104,6 @@ int main() {
         NModel::FillPacketWithKalmanInformation(packet.kalmanInnovation, packet.kalmanState);
 
         packet.effort = 0; // no fun until after burnout
-        packet.controller_state = StatePrelockout;
 
         NPreBoost::SubmitPreBoostPacket(packet);
     }
@@ -152,8 +150,6 @@ int main() {
 
         if (!preLockout) {
             SetServoEffort(packet.effort);
-        } else {
-            packet.controller_state = StatePrelockout;
         }
 
         NStorage::WriteFlightPacket(i, &packet);

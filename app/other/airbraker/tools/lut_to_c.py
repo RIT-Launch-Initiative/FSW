@@ -93,8 +93,8 @@ schema = {
                 "items": {
                     "type": "number"
                 },
-            "minItems": 16,
-            "maxItems": 16
+            "minItems": 9,
+            "maxItems": 9
 
             },
             "kalman_gain": {
@@ -102,8 +102,8 @@ schema = {
                 "items": {
                     "type": "number"
                 },
-                "minItems": 8,
-                "maxItems": 8
+                "minItems": 6,
+                "maxItems": 6
 
             },
             "kalman_output": {
@@ -111,8 +111,8 @@ schema = {
                 "items": {
                     "type": "number",
                 },
-                "minItems": 8,
-                "maxItems": 8
+                "minItems": 6,
+                "maxItems": 6
 
             },
             "initial_state": {
@@ -122,8 +122,8 @@ schema = {
                     "number"
                     ]
                 },
-                "minItems": 4,
-                "maxItems": 4
+                "minItems": 3,
+                "maxItems": 3
             }
         },
         "required": [

@@ -171,7 +171,6 @@ static int cmd_read_data(const struct shell *shell, size_t argc, char **argv) {
     shell_print(shell, "Est. Altitude:       %f (m)", (double) packet.kalmanState.estAltitude);
     shell_print(shell, "Est. Velocity:       %f (m/s)", (double) packet.kalmanState.estVelocity);
     shell_print(shell, "Est. Acceleration:   %f (m/s²)", (double) packet.kalmanState.estAcceleration);
-    shell_print(shell, "Est. Bias:           %f (m/s²)", (double) packet.kalmanState.estBias);
     shell_print(shell, "Orientation ============================");
     shell_print(shell, "Mat r1:              %f  %f  %f", (double) packet.orientationMatrix[0],
                 (double) packet.orientationMatrix[1], (double) packet.orientationMatrix[2]);
@@ -238,7 +237,7 @@ static int cmd_sampleone(const struct shell *shell, size_t /*argc*/, char ** /*a
         shell_error(shell, "Failed to read sensors: %d", ret);
         return ret;
     }
-    shell_info(shell, "Temp:       %f C", (double) p.tempRaw/100.0);
+    shell_info(shell, "Temp:       %f C", (double) p.tempRaw);
     shell_info(shell, "Press:      %f kPa", (double) p.pressureRaw);
 
     shell_info(shell, "Accel X:    %f m/s2", (double) p.accelRaw.X);

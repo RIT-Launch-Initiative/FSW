@@ -11,19 +11,19 @@ namespace NModel {
 const char* GetMatlabLUTName() { return LUT_NAME; }
 const char* GetMatlabLUTDate() { return LUT_CREATION_DATE; }
 
-using StateTransitionT = Matrix<4, 4>;
+using StateTransitionT = Matrix<3, 3>;
 
 const StateTransitionT state_transition_matrix{{// aka F
                                                 KALMAN_STATE_TRANSITION_INITIALIZER}};
 
-const Matrix<2, 4> kalman_output_matrix{{// aka H
+const Matrix<2, 3> kalman_output_matrix{{// aka H
                                          KALMAN_OUTPUT_INITIALIZER}};
-const Matrix<4, 2> kalman_gain{{KALMAN_GAIN_INITIALIZER}};
+const Matrix<3, 2> kalman_gain{{KALMAN_GAIN_INITIALIZER}};
 
-static Matrix<4, 1> kalman_state({KALMAN_INITIAL_STATE_INITIALIZER});
-static Matrix<4, 4> kalman_covariance = Matrix<4, 4>::Identity();
+static Matrix<3, 1> kalman_state({KALMAN_INITIAL_STATE_INITIALIZER});
+static Matrix<3, 3> kalman_covariance = Matrix<3, 3>::Identity();
 
-static const Matrix<4, 4> kalman_process_cov = Matrix<4, 4>::Diagonal({1e-4, 1e-4, 20e-1, 1e-1});
+static const Matrix<3, 3> kalman_process_cov = Matrix<3, 3>::Diagonal({1e-3, 1e-3, 20e-1});
 static const Matrix<2, 2> kalman_measure_cov_BAD_BAROM = Matrix<2, 2>::Diagonal({100'000'000, 2.3659593e-05});
 static const Matrix<2, 2> kalman_measure_cov_FINE_BAROM = Matrix<2, 2>::Diagonal({0.061410353, 2.3659593e-05});
 
@@ -31,12 +31,12 @@ static Matrix<2, 1> lastInnovation{{0, 0}};
 static Matrix<3, 3> gyroOrientation = Matrix<3, 3>::Identity();
 static bool everWentOutOfBounds = false;
 
-Matrix<4, 1> kalmanPredictAndUpdate(const Matrix<4, 1>& state, const float altitudeMeters,
+Matrix<3, 1> kalmanPredictAndUpdate(const Matrix<3, 1>& state, const float altitudeMeters,
                                     const float verticalAccelerationMS2) {
 
     // change via physics model
-    Matrix<4, 1> x_prior = state_transition_matrix * state; // x_prior
-    Matrix<4, 4> P_prior =
+    Matrix<3, 1> x_prior = state_transition_matrix * state; // x_prior
+    Matrix<3, 3> P_prior =
         ((state_transition_matrix * kalman_covariance) * state_transition_matrix.Transpose()) + kalman_process_cov;
 
     Matrix<2, 1> sensorIn = Matrix<2, 1>::Column({altitudeMeters, verticalAccelerationMS2});
@@ -52,12 +52,12 @@ Matrix<4, 1> kalmanPredictAndUpdate(const Matrix<4, 1>& state, const float altit
     }
     Matrix<2, 2> Sinv = Sinv_maybe.value();
 
-    Matrix<4, 2> K = (P_prior * kalman_output_matrix.Transpose()) * Sinv;
+    Matrix<3, 2> K = (P_prior * kalman_output_matrix.Transpose()) * Sinv;
 
-    Matrix<4, 4> KH = (K * kalman_output_matrix);
-    Matrix<4, 4> Kcomp = Matrix<4, 4>::Identity() - KH;
-    Matrix<4, 1> x_post = (Kcomp * x_prior) + (K * sensorIn);
-    Matrix<4, 4> P_post = Kcomp * P_prior;
+    Matrix<3, 3> KH = (K * kalman_output_matrix);
+    Matrix<3, 3> Kcomp = Matrix<3, 3>::Identity() - KH;
+    Matrix<3, 1> x_post = (Kcomp * x_prior) + (K * sensorIn);
+    Matrix<3, 3> P_post = Kcomp * P_prior;
 
     lastInnovation = sensorIn - (kalman_output_matrix * x_prior);
 
@@ -74,7 +74,6 @@ KalmanState LastKalmanState() {
         .estAltitude = kalman_state.Get(0, 0),
         .estVelocity = kalman_state.Get(1, 0),
         .estAcceleration = kalman_state.Get(2, 0),
-        .estBias = kalman_state.Get(3, 0),
     };
 }
 #define CUSTOM_ATMOSPHERE 1
