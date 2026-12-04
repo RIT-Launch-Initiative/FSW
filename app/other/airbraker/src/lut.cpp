@@ -95,7 +95,7 @@ void boundsLUT(float altitude_est, float *lower, float *upper) {
     *lower = lerp(index.fraction, lowerPrevious, lowerNext);
     *upper = lerp(index.fraction, upperPrevious, upperNext);
 }
-float CreateQuantile(float altitude, float velocity) {
+float CalculateQuantile(float altitude, float velocity) {
     float z_hat_min = 0;
     float z_hat_max = 0;
     boundsLUT(altitude, &z_hat_min, &z_hat_max);
@@ -107,10 +107,10 @@ float CreateQuantile(float altitude, float velocity) {
     }
     return q;
 }
-float CalcActuatorEffort(float altitude, float velocity, const float kalmanProp = 1.0){
-    float quantile = CreateQuantile(altitude, velocity);
+float CalcActuatorEffort(float altitude, float velocity, const float Kp){
+    float quantile = CalculateQuantile(altitude, velocity);
     float error = quantile - 0.5;
-    float extension = quantile + (error * kalmanProp);
+    float extension = quantile + (error * Kp);
     return extension;
 }
 } // namespace NModel
