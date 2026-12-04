@@ -68,18 +68,6 @@ struct Parameters {
 };
 
 static_assert(sizeof(Parameters) == 84, "Check size of parameters");
-
-
-constexpr uint16_t StatePrelockout = 0;
-constexpr uint16_t StateJustLooking = 1;
-constexpr uint16_t StateMaximumEffort = 2;
-constexpr uint16_t StateWaitingToSettle = 3;
-constexpr uint16_t StateOutOfPitchBounds = 4;
-constexpr uint16_t STATE_BITMASK = 0b1110000000000000;
-constexpr uint16_t UPCOUNTER_BITMASK = 0b000111111111111111;
-constexpr uint16_t STATE_LOCATION = 13;
-
-
 struct Packet {
     uint32_t timestamp;
     float tempRaw;
