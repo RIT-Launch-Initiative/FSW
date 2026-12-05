@@ -23,5 +23,5 @@ void FillPacketWithKalmanInformation(float *inno, KalmanState &state);
 int GetOrientation();
 bool EverWentOutOfBounds();
 
-float CalcActuatorEffort(float altitude, float velocity);
+float CalcActuatorEffort(float altitude, float velocity, const float Kp);
 } // namespace NModel

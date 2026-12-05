@@ -146,7 +146,7 @@ int main() {
         NModel::FeedKalman(altMeters, vertical);
         NModel::FillPacketWithKalmanInformation(packet.kalmanInnovation, packet.kalmanState);
 
-        packet.effort = NModel::CalcActuatorEffort(packet.kalmanState.estAltitude, packet.kalmanState.estVelocity);
+        packet.effort = NModel::CalcActuatorEffort(packet.kalmanState.estAltitude, packet.kalmanState.estVelocity, 1.0);
 
         if (!preLockout) {
             SetServoEffort(packet.effort);

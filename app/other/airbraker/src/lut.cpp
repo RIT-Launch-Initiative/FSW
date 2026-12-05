@@ -109,7 +109,7 @@ float CalculateQuantile(float altitude, float velocity) {
 }
 float CalcActuatorEffort(float altitude, float velocity, const float Kp){
     float quantile = CalculateQuantile(altitude, velocity);
-    float error = quantile - 0.5;
+    float error = quantile - 0.5F;
     float extension = quantile + (error * Kp);
     return extension;
 }
