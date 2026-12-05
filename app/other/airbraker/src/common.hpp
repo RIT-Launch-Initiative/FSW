@@ -6,53 +6,6 @@
 #include <cstddef>
 #include <cstdint>
 
-enum class UpAxis : uint8_t {
-    PosX = 0b000,
-    NegX = 0b001,
-
-    PosY = 0b010,
-    NegY = 0b011,
-
-    PosZ = 0b100,
-    NegZ = 0b101,
-
-    PosXPosY = 0b110,
-    PosXNegY = 0b111,
-
-    NegXPosY = 0b1000,
-    NegXNegY = 0b1001,
-};
-
-constexpr float UpAxisFrom(UpAxis axis, const NTypes::AccelerometerData &acc) {
-    constexpr float inv_sqrt2 = 0.7071067811865475;
-    switch (axis) {
-        case UpAxis::PosX:
-            return acc.X;
-        case UpAxis::PosY:
-            return acc.Y;
-        case UpAxis::PosZ:
-            return acc.Z;
-        case UpAxis::NegX:
-            return -acc.X;
-        case UpAxis::NegY:
-            return -acc.Y;
-        case UpAxis::NegZ:
-            return -acc.Z;
-
-        case UpAxis::PosXPosY:
-            return (acc.X + acc.Y) * inv_sqrt2;
-        case UpAxis::PosXNegY:
-            return (acc.X - acc.Y) * inv_sqrt2;
-        case UpAxis::NegXPosY:
-            return (-acc.X + acc.Y) * inv_sqrt2;
-        case UpAxis::NegXNegY:
-            return -(acc.X + acc.Y) * inv_sqrt2;
-
-        default:
-            return 0;
-    }
-}
-
 // time for burnout and decellerating under .8 mach after start of boost
 constexpr uint32_t LOCKOUT_MS = AUTOGEN_LOCKOUT_MS;
 // from boost to ground hit time
@@ -85,7 +38,6 @@ struct KalmanState {
     float estAltitude;
     float estVelocity;
     float estAcceleration;
-    float estBias;
 };
 
 constexpr uint16_t MAXIMUM_EFFORT_ITERATIONS = 100; // can spend X iterations at full extension before retracting and taking a good look at it
@@ -116,27 +68,9 @@ struct Parameters {
 };
 
 static_assert(sizeof(Parameters) == 84, "Check size of parameters");
-
-
-constexpr uint16_t StatePrelockout = 0;
-constexpr uint16_t StateJustLooking = 1;
-constexpr uint16_t StateMaximumEffort = 2;
-constexpr uint16_t StateWaitingToSettle = 3;
-constexpr uint16_t StateOutOfPitchBounds = 4;
-constexpr uint16_t STATE_BITMASK = 0b1110000000000000;
-constexpr uint16_t UPCOUNTER_BITMASK = 0b000111111111111111;
-constexpr uint16_t STATE_LOCATION = 13;
-
-
 struct Packet {
     uint32_t timestamp;
-    // commanding 0 and purely seeing, commanding 1, commanding 0 but waiting
-    // 0: pre-lockout
-    // 1: purely seeing effort = 0
-    // 2: commanding 1
-    // 3: commanding 0 but waiting for things to settle
-    uint16_t controller_state;
-    int16_t tempRaw;
+    float tempRaw;
     float pressureRaw;
     NTypes::AccelerometerData accelRaw;
     NTypes::GyroscopeData gyro;
@@ -149,7 +83,7 @@ struct Packet {
     
 };
 
-static_assert(sizeof(Packet) == 100, "Check size of packet");
+static_assert(sizeof(Packet) == 96, "Check size of packet");
 
 /**
  * Cancel flight from anywhere at anytime. 

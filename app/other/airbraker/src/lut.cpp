@@ -2,18 +2,16 @@
 #include <cmath>
 #include <cstdint>
 #include <zephyr/kernel.h>
+
 namespace NModel {
 
 static const float lower_bounds_lut[] = {LUT_LOWER_BOUNDS_INITIALIZER};
 static const float upper_bounds_lut[] = {LUT_UPPER_BOUNDS_INITIALIZER};
 
-
-
 struct IndexParts {
     std::size_t whole; // The index of the LUT value just before this value
     float fraction;    // How far between LUT[whole] and LUT[whole+1] we are for interpolating
 };
-
 
 /**
  * Linearly interpolate between from and to
@@ -25,8 +23,6 @@ struct IndexParts {
  * any value of amount outside of the suggested range (or be prepared to face the consequences)
  */
 float lerp(float amount, float from, float to) { return (from * (1 - amount)) + (to * amount); }
-
-
 static const float lut_pressure_values[AUTOGEN_ATMOSPHERE_LUT_LEN] = {AUTOGEN_ATMOSPHERE_LUT_Y};
 
 IndexParts genAltitudeIndexParts(float value) {
@@ -53,7 +49,6 @@ IndexParts genAltitudeIndexParts(float value) {
     return {(std::size_t) whole_part, fractional_part};
 }
 
-
 void AltitudeLut(float pressure_pa, float *alt_out){
     IndexParts index = genAltitudeIndexParts(pressure_pa);
     float previous = lut_pressure_values[index.whole];
@@ -61,7 +56,6 @@ void AltitudeLut(float pressure_pa, float *alt_out){
     *alt_out = lerp(index.fraction, previous, next);
     //printk("%f pa = %f m\n", pressure_pa, *alt_out);
 }
-
 
 IndexParts genIndexParts(float value) {
     if (value < LUT_MINIMUM_X) {
@@ -83,10 +77,8 @@ IndexParts genIndexParts(float value) {
         // this will return second to last, 1 which causes the lerping to calculate the last element in its entirety
         return {LUT_SIZE - 2, 1};
     }
-
     return {(std::size_t) whole_part, fractional_part};
 }
-
 
 /**
  * Find bounds in LUT based on altitude
@@ -103,8 +95,7 @@ void boundsLUT(float altitude_est, float *lower, float *upper) {
     *lower = lerp(index.fraction, lowerPrevious, lowerNext);
     *upper = lerp(index.fraction, upperPrevious, upperNext);
 }
-
-float CalcActuatorEffort(float altitude, float velocity) {
+float CalculateQuantile(float altitude, float velocity) {
     float z_hat_min = 0;
     float z_hat_max = 0;
     boundsLUT(altitude, &z_hat_min, &z_hat_max);
@@ -116,5 +107,10 @@ float CalcActuatorEffort(float altitude, float velocity) {
     }
     return q;
 }
-
+float CalcActuatorEffort(float altitude, float velocity, const float Kp){
+    float quantile = CalculateQuantile(altitude, velocity);
+    float error = quantile - 0.5F;
+    float extension = quantile + (error * Kp);
+    return extension;
+}
 } // namespace NModel
