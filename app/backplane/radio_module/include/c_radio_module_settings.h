@@ -28,12 +28,19 @@ struct SettingInfo {
 class RadioModuleSettingsManager {
   public:
     explicit RadioModuleSettingsManager();
-    // explicit RadioModuleSettingsManager(const RadioModuleSettings& initialSettings);
 
   private:
+    static inline bool loaded = false;
+
     static inline RadioModuleSettings settings = defaultSettings;
-    static std::map<std::string, SettingInfo> info;
-    static const char* prefix;
+
+    static inline std::map<std::string, SettingInfo> info = {
+        {"frequency", {sizeof(settings.frequency), &settings.frequency}},
+        {"bandwidth", {sizeof(settings.bandwidth), &settings.bandwidth}},
+        {"codingRate", {sizeof(settings.codingRate), &settings.codingRate}},
+        {"spreadingFactor", {sizeof(settings.spreadingFactor), &settings.spreadingFactor}},
+        {"callsign", {sizeof(settings.callsign), &settings.callsign}},
+    };
 
     static void init_settings();
 

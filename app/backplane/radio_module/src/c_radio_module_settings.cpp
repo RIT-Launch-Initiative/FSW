@@ -8,19 +8,27 @@
 
 LOG_MODULE_REGISTER(Settings);
 
-std::map<std::string, SettingInfo> RadioModuleSettingsManager::info = {{"frequency", {sizeof(settings.frequency), &settings.frequency}},
-            {"bandwidth", {sizeof(settings.bandwidth), &settings.bandwidth}}};
-
 RadioModuleSettingsManager::RadioModuleSettingsManager() {
-    init_settings();
+    if (!loaded) {
+        init_settings();
+    }
 }
 
 void RadioModuleSettingsManager::init_settings() {
+    settings = defaultSettings;
+
     int rc1 = settings_subsys_init();
     int rc2 = settings_register(&settings_config);
+
     int rc3 = settings_load_subtree(settings_config.name);
 
-    LOG_INF("rc1: %d, rc2: %d, rc3: %d", rc1, rc2, rc3);
+    if (rc1 || rc2 || rc3) {
+        LOG_ERR("could not initialize settings, rc1: %d, rc2: %d, rc3: %d", rc1, rc2, rc3);
+    }
+
+    settings_save_subtree(settings_config.name);
+
+    loaded = true;
 }
 
 // Get settings value by name into buffer
@@ -32,7 +40,7 @@ int RadioModuleSettingsManager::settings_get(const char *name, char *val_buffer,
 
     SettingInfo settingInfo = settingInfoIt->second;
 
-    if (val_len_max != settingInfo.size) {
+    if (static_cast<size_t>(val_len_max) != settingInfo.size) {
         return -EINVAL;
     }
 
@@ -63,6 +71,23 @@ int RadioModuleSettingsManager::settings_set(const char *name, size_t len, setti
     return rc;
 }
 
-int RadioModuleSettingsManager::settings_commit() { return 0; }
+int RadioModuleSettingsManager::settings_commit() {
+    LOG_INF("Settings loaded");
+    return 0;
+}
 
-int RadioModuleSettingsManager::settings_export(int (*storage_func)(const char *, const void *, size_t)) { return 0; }
+int RadioModuleSettingsManager::settings_export(int (*storage_func)(const char *, const void *, size_t)) {
+    size_t size = 0;
+    for (auto it = info.begin(); it != info.end(); ++it) {
+
+        std::string key = std::string(settings_config.name) + "/" + it->first;
+
+        size_t rc = storage_func(key.c_str(), it->second.pointer, it->second.size);
+        if (rc < 0) {
+            return rc;
+        }
+        size += rc;
+    }
+
+    return size;
+}
