@@ -1,3 +1,21 @@
+&w25q128 {
+	partition {
+		compatible = "fixed-partitions";
+		#address-cells = <1>;
+		#size-cells = <1>;
+
+		storage_partition: partition@0 {
+			label = "storage";
+			reg = <0x0 DT_SIZE_K(128)>;
+		};
+
+		external_storage_partition: partition@20000 {
+			label = "w25q-storage";
+			reg = <0x20000 DT_SIZE_M(16)>;
+		};
+	};
+};
+
 / {
 	aliases {
 		led0 = &red_led_1;
@@ -10,5 +28,26 @@
 		gnss = &maxm10s;
 
 		rtc = &rtc;
+	};
+
+	chosen {
+    zephyr,settings-partition = &storage_partition;
+	};
+
+	fstab {
+			compatible = "zephyr,fstab";
+
+			lfs1: lfs1 {
+					compatible = "zephyr,fstab,littlefs";
+					mount-point = "/lfs";
+					partition = <&external_storage_partition>;
+					automount;
+
+					read-size = <256>;
+					prog-size = <256>;
+					cache-size = <512>;
+					lookahead-size = <128>;
+					block-cycles = <(90 * 1000)>;
+			};
 	};
 };
