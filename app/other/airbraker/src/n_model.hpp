@@ -8,7 +8,7 @@ const char *GetMatlabLUTDate();
 
 float AltitudeMetersFromPressureKPa(float kPa);
 
-void FeedKalman(float altitudeMeters, float verticalAccelerationMS2, bool imagineBarometerAltitude);
+void FeedKalman(float altitudeMeters, float verticalAccelerationMS2);
 KalmanState LastKalmanState();
 
 struct GyroState {
@@ -23,5 +23,5 @@ void FillPacketWithKalmanInformation(float *inno, KalmanState &state);
 int GetOrientation();
 bool EverWentOutOfBounds();
 
-float CalcActuatorEffort(float altitude, float velocity);
+float CalcActuatorEffort(float altitude, float velocity, const float Kp);
 } // namespace NModel
