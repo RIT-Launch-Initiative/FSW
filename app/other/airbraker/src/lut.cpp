@@ -2,7 +2,7 @@
 #include <cmath>
 #include <cstdint>
 #include <zephyr/kernel.h>
-
+#include <algorithm>
 namespace NModel {
 
 static const float lower_bounds_lut[] = {LUT_LOWER_BOUNDS_INITIALIZER};
@@ -110,7 +110,7 @@ float CalculateQuantile(float altitude, float velocity) {
 float CalcActuatorEffort(float altitude, float velocity, const float Kp){
     float quantile = CalculateQuantile(altitude, velocity);
     float error = quantile - 0.5F;
-    float extension = quantile + (error * Kp);
+    float extension = std::clamp(quantile + (error * Kp), 0.0f, 1.0f);
     return extension;
 }
 } // namespace NModel
