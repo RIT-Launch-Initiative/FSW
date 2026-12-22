@@ -11,9 +11,6 @@ app/samples/shield_blinky:
 #app/samples/shield_mcp3561r:
 #  - paths:
 #      - "app/samples/shield_mcp3561r/**"
-app/samples/lora_bcast:
-  - paths:
-      - "app/samples/lora_bcast/**"
 app/samples/udp_bcast:
   - paths:
       - "app/samples/udp_bcast/**"
@@ -47,8 +44,27 @@ app/samples/horus:
 app/samples/compression:
   - paths:
       - "app/samples/compression/**"
+app/samples/time_travel:
+  - paths:
+      - "app/samples/time_travel/**"
 ALL:
   - paths:
-      - "include/f_core/**"
-      - "lib/f_core/**"
-
+      - "west.yml"
+      - "zephyr/module.yml"
+      - "CMakeLists.txt"
+      - "Kconfig"
+      - "cmake/**"
+      - "drivers/**"
+      - "dts/**"
+      - "include/**"
+      - "lib/**"
+      - "snippets/**"
+      - "data/autocoder_inputs/**"
+      - "boards/shields/**"
+      - ".github/actions/**"
+      - ".github/scripts/determine_test_roots.py"
+      - ".github/scripts/run_twister.sh"
+      - ".github/workflows/twister.yml"
+      - "boards/**"
+      - ".github/sample-roots.yaml"
+      - ".github/workflows/build_samples.yml"

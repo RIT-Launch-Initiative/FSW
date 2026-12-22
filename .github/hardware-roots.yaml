@@ -41,10 +41,24 @@ app/payload/control_freak/flight-software:
 
 ALL:
   - paths:
-      - "data/autocoder_inputs/**"
-      - "include/f_core/**"
-      - "lib/f_core/**"
+      - "west.yml"
+      - "zephyr/module.yml"
+      - "CMakeLists.txt"
+      - "Kconfig"
+      - "cmake/**"
+      - "drivers/**"
+      - "dts/**"
+      - "include/**"
+      - "lib/**"
       - "snippets/**"
+      - "data/autocoder_inputs/**"
+      - "boards/shields/**"
+      - ".github/actions/**"
+      - ".github/scripts/determine_test_roots.py"
+      - ".github/scripts/run_twister.sh"
+      - ".github/workflows/twister.yml"
+      - ".github/hardware-roots.yaml"
+      - ".github/workflows/build.yml"
 
 # Unit Tests
 app/tests/gnss_utils:

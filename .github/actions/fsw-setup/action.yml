@@ -1,29 +1,35 @@
 name: FSW Setup
 description: |
-  This workflow sets up the dependencies for supporting FSW testing.
+  Sets up the dependencies for building and testing FSW.
+inputs:
+  ccache-key:
+    description: |
+      Distinguishes compiler caches between workflows and matrix entries. The
+      runner OS is added automatically.
+    required: true
 runs:
   using: "composite"
   steps:
     - name: Compute Cache Hashes
-      id: compute_hashes
       shell: bash
       run: |
-        echo "ZEPHYR_HASH=${{ hashFiles('FSW/west.yml', 'FSW/zephyr/module.yml') }}" >> $GITHUB_ENV
+        echo "ZEPHYR_HASH=${{ hashFiles('FSW/west.yml', 'FSW/zephyr/module.yml') }}" >> "$GITHUB_ENV"
 
-    - uses: awalsh128/cache-apt-pkgs-action@latest
+    # Third-party action, pinned to a commit so upstream releases can't change CI
+    - uses: awalsh128/cache-apt-pkgs-action@553a35bb8ebd9fcabcb1c9451aa4c98e1b4ca8a9
       if: runner.os == 'Linux'
       with:
         packages: pkg-config libfuse-dev gcc-multilib g++-multilib
         version: 1.0
 
+    # action-zephyr-setup caches pip itself, so no pip cache here
     - name: Set up Python
-      uses: actions/setup-python@v5
+      uses: actions/setup-python@v7
       with:
         python-version: 3.12
-        cache: pip
 
     - name: Cache Zephyr dependencies
-      uses: actions/cache@v4
+      uses: actions/cache@v6
       with:
         path: |
           ~/.cache/west
@@ -35,8 +41,9 @@ runs:
           zephyr-samples-${{ runner.os }}-
 
     - name: Setup Zephyr project
-      uses: zephyrproject-rtos/action-zephyr-setup@v1.0.6
+      uses: zephyrproject-rtos/action-zephyr-setup@v1.0.17
       with:
         app-path: FSW
         toolchains: arm-zephyr-eabi
         manifest-file-name: west.yml
+        ccache-cache-key: ${{ runner.os }}-${{ inputs.ccache-key }}

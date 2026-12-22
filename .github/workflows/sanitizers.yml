@@ -5,13 +5,16 @@ on:
     branches:
       - main
   pull_request:
-    branches:
-      - '*'
   schedule:
     - cron: "0 0 * * 1"
+  workflow_dispatch:
 
 permissions:
   contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 jobs:
   test:
@@ -21,15 +24,17 @@ jobs:
         sanitizer: [ asan, ubsan ]
     name: Tests (${{ matrix.sanitizer }})
     runs-on: ubuntu-latest
+    timeout-minutes: 30
     steps:
       - name: Checkout Repository
-        uses: actions/checkout@v4
+        uses: actions/checkout@v7
         with:
           path: FSW
-          fetch-depth: 2
 
       - name: Run Starter Steps
         uses: ./FSW/.github/actions/fsw-setup
+        with:
+          ccache-key: ${{ matrix.sanitizer }}
 
       - name: Run tests
         working-directory: FSW

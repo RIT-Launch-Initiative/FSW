@@ -1,0 +1,92 @@
+name: Twister Build
+
+# Shared by "Build Projects" and "Build Samples"
+on:
+  workflow_call:
+    inputs:
+      map:
+        description: YAML file mapping test roots to the paths that affect them
+        required: true
+        type: string
+      artifact:
+        description: Name of the uploaded Twister report artifact
+        required: true
+        type: string
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ ubuntu-latest, macos-latest, windows-latest ]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 60
+    steps:
+      - name: Checkout Repository
+        uses: actions/checkout@v7
+        with:
+          path: FSW
+          # Depth 2 includes both parents of a pull request's merge commit
+          fetch-depth: 2
+
+      - name: Set up Python
+        uses: actions/setup-python@v7
+        with:
+          python-version: 3.12
+
+      # Runs before the toolchain setup so that PRs with nothing to build finish quickly
+      - name: Determine test roots
+        id: roots
+        shell: bash
+        working-directory: FSW
+        env:
+          MAP: ${{ inputs.map }}
+        run: |
+          python -m pip install --quiet pyyaml
+          if [ "$GITHUB_EVENT_NAME" = "pull_request" ]; then
+            git diff --name-only --no-renames HEAD^1 HEAD > changed_files.txt
+            cat changed_files.txt
+            python .github/scripts/determine_test_roots.py --map "$MAP" < changed_files.txt > test_roots.txt
+          else
+            python .github/scripts/determine_test_roots.py --map "$MAP" --run-all > test_roots.txt
+          fi
+          tr -d '\r' < test_roots.txt > test_roots.lf && mv test_roots.lf test_roots.txt
+          if [ -s test_roots.txt ]; then
+            echo "Test roots:"; cat test_roots.txt
+            echo "any=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "No test roots affected by this change." | tee -a "$GITHUB_STEP_SUMMARY"
+            echo "any=false" >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: Run Starter Steps
+        if: steps.roots.outputs.any == 'true'
+        uses: ./FSW/.github/actions/fsw-setup
+        with:
+          ccache-key: ${{ inputs.artifact }}
+
+      - name: Build firmware
+        if: steps.roots.outputs.any == 'true'
+        working-directory: FSW
+        shell: bash
+        run: bash .github/scripts/run_twister.sh test_roots.txt
+
+      - name: Print Test Results Summary
+        if: ${{ !cancelled() && runner.os == 'Linux' && steps.roots.outputs.any == 'true' }}
+        working-directory: FSW
+        shell: bash
+        run: python3 .github/scripts/twister_summary.py twister-out/twister.json >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Upload Twister Reports
+        if: ${{ !cancelled() && runner.os == 'Linux' && steps.roots.outputs.any == 'true' }}
+        uses: actions/upload-artifact@v7
+        with:
+          name: ${{ inputs.artifact }}
+          path: |
+            FSW/twister-out/twister.html
+            FSW/twister-out/twister.json
+            FSW/twister-out/twister.xml
+          if-no-files-found: warn

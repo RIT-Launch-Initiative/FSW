@@ -7,8 +7,10 @@ on:
       - completed
     branches:
       - main
+  workflow_dispatch:
 
 permissions:
+  actions: read
   contents: read
   pages: write
   id-token: write
@@ -19,159 +21,50 @@ concurrency:
 
 jobs:
   deploy:
-    if: ${{ github.event.workflow_run.conclusion == 'success' }}
+    # Failed builds are published too, since those reports are the useful ones
+    if: >-
+      github.event_name == 'workflow_dispatch' ||
+      (github.event.workflow_run.conclusion != 'cancelled' && github.event.workflow_run.event != 'pull_request')
     runs-on: ubuntu-latest
     environment:
       name: github-pages
       url: ${{ steps.deployment.outputs.page_url }}
-    
+
     steps:
       - name: Checkout Repository
-        uses: actions/checkout@v4
+        uses: actions/checkout@v7
 
-      - name: Download Samples Artifacts
-        uses: dawidd6/action-download-artifact@v6
-        continue-on-error: true
-        with:
-          github_token: ${{ secrets.GITHUB_TOKEN }}
-          workflow: build_samples.yml
-          name: twister-reports-samples
-          path: reports/samples
-          if_no_artifact_found: warn
-
-      - name: Download Projects Artifacts
-        uses: dawidd6/action-download-artifact@v6
-        continue-on-error: true
-        with:
-          github_token: ${{ secrets.GITHUB_TOKEN }}
-          workflow: build.yml
-          name: twister-reports-projects
-          path: reports/projects
-          if_no_artifact_found: warn
+      # Only take reports from main. Pull request runs must never be published.
+      - name: Download latest reports from main
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          download() {
+            local workflow=$1 artifact=$2 dest=$3 id
+            for id in $(gh run list --workflow "$workflow" --branch main --status completed --limit 10 \
+                          --json databaseId,event --jq '.[] | select(.event != "pull_request") | .databaseId'); do
+              if gh run download "$id" --name "$artifact" --dir "$dest"; then
+                return 0
+              fi
+            done
+            echo "::warning::No $artifact artifact found on main"
+          }
+          download build_samples.yml twister-reports-samples reports/samples
+          download build.yml twister-reports-projects reports/projects
 
       - name: Create Index Page
         run: |
           mkdir -p reports
-          cat > reports/index.html << 'EOF'
-          <!DOCTYPE html>
-          <html lang="en">
-          <head>
-              <meta charset="UTF-8">
-              <meta name="viewport" content="width=device-width, initial-scale=1.0">
-              <title>FSW Test Reports</title>
-              <style>
-                  body {
-                      font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Oxygen, Ubuntu, Cantarell, sans-serif;
-                      max-width: 1200px;
-                      margin: 0 auto;
-                      padding: 20px;
-                      background-color: #f5f5f5;
-                  }
-                  h1 {
-                      color: #333;
-                      border-bottom: 3px solid #0066cc;
-                      padding-bottom: 10px;
-                  }
-                  .report-section {
-                      background: white;
-                      border-radius: 8px;
-                      padding: 20px;
-                      margin: 20px 0;
-                      box-shadow: 0 2px 4px rgba(0,0,0,0.1);
-                  }
-                  .report-section h2 {
-                      color: #0066cc;
-                      margin-top: 0;
-                  }
-                  .report-links {
-                      display: flex;
-                      flex-wrap: wrap;
-                      gap: 10px;
-                      margin-top: 15px;
-                  }
-                  .report-link {
-                      display: inline-block;
-                      padding: 10px 20px;
-                      background-color: #0066cc;
-                      color: white;
-                      text-decoration: none;
-                      border-radius: 5px;
-                      transition: background-color 0.3s;
-                  }
-                  .report-link:hover {
-                      background-color: #0052a3;
-                  }
-                  .timestamp {
-                      color: #666;
-                      font-size: 0.9em;
-                      margin-top: 10px;
-                  }
-                  .info {
-                      background-color: #e7f3ff;
-                      border-left: 4px solid #0066cc;
-                      padding: 15px;
-                      margin: 20px 0;
-                  }
-              </style>
-          </head>
-          <body>
-              <h1>🚀 Launch Initiative - Flight Software Test Reports</h1>
-              
-              <div class="info">
-                  <strong>Latest Reports:</strong> These reports are automatically generated from the latest main branch builds.
-              </div>
-
-              <div class="report-section">
-                  <h2>📦 Build Samples</h2>
-                  <p>Test results for sample applications and test suites.</p>
-                  <div class="report-links">
-                      <a href="samples/twister.html" class="report-link">HTML Report</a>
-                      <a href="samples/twister.json" class="report-link">JSON Data</a>
-                      <a href="samples/twister.xml" class="report-link">XML Report</a>
-                  </div>
-              </div>
-
-              <div class="report-section">
-                  <h2>🛠️ Build Projects</h2>
-                  <p>Test results for hardware project builds.</p>
-                  <div class="report-links">
-                      <a href="projects/twister.html" class="report-link">HTML Report</a>
-                      <a href="projects/twister.json" class="report-link">JSON Data</a>
-                      <a href="projects/twister.xml" class="report-link">XML Report</a>
-                  </div>
-              </div>
-
-              <div class="report-section">
-                  <h2>ℹ️ About These Reports</h2>
-                  <p>
-                      These reports are generated using Zephyr's Twister testing framework. 
-                      They provide detailed information about build results, test execution, and code quality metrics.
-                  </p>
-                  <ul>
-                      <li><strong>HTML Report:</strong> Interactive web view with detailed test results and logs</li>
-                      <li><strong>JSON Data:</strong> Machine-readable format for automated analysis</li>
-                      <li><strong>XML Report:</strong> Standard format compatible with CI/CD tools</li>
-                  </ul>
-                  <p class="timestamp">
-                      Generated: <span id="timestamp"></span>
-                  </p>
-              </div>
-
-              <script>
-                  document.getElementById('timestamp').textContent = new Date().toLocaleString();
-              </script>
-          </body>
-          </html>
-          EOF
+          sed "s/__GENERATED__/$(date -u '+%Y-%m-%d %H:%M UTC')/" .github/pages/index.html > reports/index.html
 
       - name: Setup Pages
-        uses: actions/configure-pages@v4
+        uses: actions/configure-pages@v6
 
       - name: Upload artifact
-        uses: actions/upload-pages-artifact@v3
+        uses: actions/upload-pages-artifact@v5
         with:
           path: 'reports'
 
       - name: Deploy to GitHub Pages
         id: deployment
-        uses: actions/deploy-pages@v4
+        uses: actions/deploy-pages@v5
