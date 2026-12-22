@@ -20,7 +20,7 @@ def unmatched_needs_full_build(unmatched_files):
     "README.md", "tools/foo.py" or "boards/arm/sw_board/board.yml".
     Return True to build every test root, False to ignore these files.
     """
-    # TODO: choose the policy. False keeps the previous behavior (ignore them).
+    # Unmatched files are ignored for now.
     return False
 
 def main():
