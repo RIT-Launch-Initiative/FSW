@@ -47,5 +47,5 @@ runs:
         toolchains: arm-zephyr-eabi
         manifest-file-name: west.yml
         ccache-cache-key: ${{ runner.os }}-${{ inputs.ccache-key }}
-        # ccache made Windows builds slower than building without it
+        # Not used on Windows, see run_twister.sh
         enable-ccache: ${{ runner.os != 'Windows' }}

@@ -13,6 +13,8 @@ case "${RUNNER_OS:-Linux}" in
     ;;
   Windows)
     extra+=(--short-build-path -O/tmp/twister-out)
+    # ccache slows these builds down, and Zephyr uses it whenever it is installed
+    extra+=(-x=USE_CCACHE=0)
     ;;
 esac
 
