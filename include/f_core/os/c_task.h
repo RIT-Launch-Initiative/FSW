@@ -29,9 +29,14 @@ class CTask {
     ~CTask();
 
     /**
-     * Initialize the necessary components for the task and starts it
+     * Initialize the tenants and create the thread without starting it
      */
     void Initialize();
+
+    /**
+     * Start the thread created by Initialize
+     */
+    void Start();
 
     /**
      * Abort the task's thread, clean up its tenants and free its stack.
@@ -49,12 +54,6 @@ class CTask {
      * @brief Run through the tenants and execute their Run method
      */
     void Run();
-
-    /**
-     * Get the Zephyr thread associated with the task
-     * @return Zephyr thread
-     */
-    k_thread GetThread() { return this->thread; };
 
     k_tid_t GetTaskId() { return this->taskId; }
 

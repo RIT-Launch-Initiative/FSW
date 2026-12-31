@@ -70,6 +70,6 @@ class CReceiverModule : public CProjectConfiguration {
                                              NNetworkDefs::RADIO_MODULE_LORA_RX_STATS_PORT};
 
     // Tasks
-    CTask networkingTask{"UDP Listener Task", 15, 4096, 0};
+    CTask networkingTask{"UDP Listener Task", 15, 4096, 5};
     CTask loraTask{"LoRa Task", 15, 4096, 0};
 };

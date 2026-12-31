@@ -64,10 +64,12 @@ void CTask::Initialize() {
     }
 
     taskId =
-        k_thread_create(&thread, stack, stackSize, taskEntryWrapper, this, nullptr, nullptr, priority, 0, K_NO_WAIT);
+        k_thread_create(&thread, stack, stackSize, taskEntryWrapper, this, nullptr, nullptr, priority, 0, K_FOREVER);
 
     k_thread_name_set(taskId, name);
 }
+
+void CTask::Start() { k_thread_start(taskId); }
 
 void CTask::AddTenant(CRunnableTenant& tenant) { tenants.push_back(&tenant); }
 
