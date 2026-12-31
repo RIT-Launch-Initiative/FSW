@@ -6,15 +6,11 @@ class CGpio {
   public:
     /**
      * Constructor
-     * @param[in] dev Zephyr device structure
-     * @param[in] output bool, true if pin is for output
+     * @param[in] gpioDev Zephyr GPIO spec. Copied, so temporaries are safe
+     * @param[in] output bool, true if pin is for output. Outputs start inactive
      */
-    explicit CGpio(const gpio_dt_spec& gpioDev, const bool output = true) : gpioDev(&gpioDev) {
-        if (output) {
-            gpio_pin_configure(gpioDev.port, gpioDev.pin, GPIO_OUTPUT);
-        } else {
-            gpio_pin_configure(gpioDev.port, gpioDev.pin, GPIO_INPUT);
-        }
+    explicit CGpio(const gpio_dt_spec& gpioDev, const bool output = true) : gpioDev(gpioDev) {
+        gpio_pin_configure_dt(&this->gpioDev, output ? GPIO_OUTPUT_INACTIVE : GPIO_INPUT);
     }
 
     /**
@@ -39,5 +35,5 @@ class CGpio {
     const gpio_dt_spec* GetDev();
 
   private:
-    const gpio_dt_spec* gpioDev;
+    const gpio_dt_spec gpioDev;
 };
