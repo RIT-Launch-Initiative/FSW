@@ -16,7 +16,6 @@ LOG_MODULE_REGISTER(main);
 int main() {
     // Tenants and Tasks are expected to be statically allocated, since exiting main will call their destructors
     // Calling the tasks destructors will stop the tasks and free up the allocated stacks
-    // This can lead to a double free too if StopRtos is called before main exits
     static CHelloTenant printWorldTenant("World");
     static CHelloTenant printLaunchTenant("Launch");
     static CTask printTask("Print Task", 15, 512, 1000);

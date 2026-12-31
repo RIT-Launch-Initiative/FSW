@@ -34,6 +34,12 @@ class CTask {
     void Initialize();
 
     /**
+     * Abort the task's thread, clean up its tenants and free its stack.
+     * Does nothing if the task is not running, so it is safe to call more than once
+     */
+    void Stop();
+
+    /**
      * Bind a tenant to the task
      * @param tenant Tenant to bind to a task
      */
@@ -63,9 +69,9 @@ class CTask {
     const int priority;
     const size_t stackSize;
     const int sleepTimeMs;
-    k_tid_t taskId;
-    k_thread thread;
-    k_thread_stack_t* stack;
+    k_tid_t taskId = nullptr;
+    k_thread thread{};
+    k_thread_stack_t* stack = nullptr; // Allocated only when task runs
 
     std::vector<CRunnableTenant*> tenants;
 };

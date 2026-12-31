@@ -36,7 +36,7 @@ void NRtos::StartRtos() {
 void NRtos::StopRtos() {
     for (CTask* task : tasks) {
         LOG_INF("Stopping task %s", task->GetName());
-        task->~CTask();
+        task->Stop();
     }
 
     LOG_RAW("RTOS Stopped!\n");
