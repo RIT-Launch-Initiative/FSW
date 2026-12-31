@@ -71,6 +71,7 @@ void CSensingTenant::Run() {
     dataToBroadcast.Send(data, K_MSEC(5));
     sendDownlinkData(data);
 
+    applyLoggingRequest();
     if (timer.IsExpired()) {
         dataToLog.Send(timestampedData, K_MSEC(5));
         NRtos::ResumeTask("Data Logging Task");
@@ -78,20 +79,35 @@ void CSensingTenant::Run() {
 }
 
 void CSensingTenant::Notify(void* ctx) {
-    // TODO: Knock, knock! Race condition...
+    // Runs on alert tenant thread. Record the req and let Run act. Latest alert wins
     switch (*static_cast<NAlerts::AlertType*>(ctx)) {
         case NAlerts::BOOST:
             LOG_INF("Boost detected. Logging data.");
-            timer.StartTimer(500); // Log every half a second during flight
+            atomic_set(&loggingRequest, START_FLIGHT_LOGGING);
             break;
 
         case NAlerts::LANDED:
             LOG_INF("Landing detected. Disabling logging.");
-            timer.StopTimer(); // Stop logging
+            atomic_set(&loggingRequest, STOP_LOGGING);
             break;
 
         default:
             return;
+    }
+}
+
+void CSensingTenant::applyLoggingRequest() {
+    switch (atomic_clear(&loggingRequest)) {
+        case START_FLIGHT_LOGGING:
+            timer.StartTimer(500); // Log every half a second during flight
+            break;
+
+        case STOP_LOGGING:
+            timer.StopTimer();
+            break;
+
+        default:
+            break;
     }
 }
 
