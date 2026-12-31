@@ -2,6 +2,8 @@
 
 #include "c_sensor_device.h"
 
+#include <array>
+
 class CGyroscope : public CSensorDevice {
   public:
     /**
@@ -26,11 +28,5 @@ class CGyroscope : public CSensorDevice {
      */
     using CBase = CSensorDevice;
 
-    typedef struct {
-        sensor_value x;
-        sensor_value y;
-        sensor_value z;
-    } SGyroscopeData;
-
-    SGyroscopeData gyroscopeData;
+    std::array<sensor_value, 3> gyroscopeData{};
 };
