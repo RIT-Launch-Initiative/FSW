@@ -4,6 +4,7 @@
 
 #include <f_core/device/sensor/c_shunt.h>
 #include <f_core/n_alerts.h>
+#include <f_core/utils/n_saturate.h>
 #include <zephyr/logging/log.h>
 
 LOG_MODULE_REGISTER(CSensingTenant);
@@ -96,12 +97,12 @@ void CSensingTenant::Notify(void* ctx) {
 
 void CSensingTenant::sendDownlinkData(const NTypes::SensorData& data) {
     NTypes::LoRaBroadcastSensorData downlinkData{
-        .RailBattery = {.Voltage = static_cast<int16_t>(CSensorDevice::ToMilliUnits(data.RailBattery.Voltage)),
-                        .Current = static_cast<int16_t>(CSensorDevice::ToMilliUnits(data.RailBattery.Current)),
-                        .Power = static_cast<int16_t>(CSensorDevice::ToMilliUnits(data.RailBattery.Power))},
-        .Rail3v3 = {.Voltage = static_cast<int16_t>(CSensorDevice::ToMilliUnits(data.Rail3v3.Voltage)),
-                    .Current = static_cast<int16_t>(CSensorDevice::ToMilliUnits(data.Rail3v3.Current)),
-                    .Power = static_cast<int16_t>(CSensorDevice::ToMilliUnits(data.Rail3v3.Power))}};
+        .RailBattery = {.Voltage = NSaturate::ToInt16(CSensorDevice::ToMilliUnits(data.RailBattery.Voltage)),
+                        .Current = NSaturate::ToInt16(CSensorDevice::ToMilliUnits(data.RailBattery.Current)),
+                        .Power = NSaturate::ToInt16(CSensorDevice::ToMilliUnits(data.RailBattery.Power))},
+        .Rail3v3 = {.Voltage = NSaturate::ToInt16(CSensorDevice::ToMilliUnits(data.Rail3v3.Voltage)),
+                    .Current = NSaturate::ToInt16(CSensorDevice::ToMilliUnits(data.Rail3v3.Current)),
+                    .Power = NSaturate::ToInt16(CSensorDevice::ToMilliUnits(data.Rail3v3.Power))}};
 
     dataToDownlink.Send(downlinkData, K_MSEC(5));
 }
