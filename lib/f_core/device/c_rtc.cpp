@@ -73,7 +73,25 @@ int CRtc::GetTime(rtc_time& time) {
     return 0;
 }
 
-int CRtc::GetTime(tm& time) { return GetTime(reinterpret_cast<rtc_time&>(time)); }
+int CRtc::GetTime(tm& time) {
+    // struct tm has no tm_nsec, so it can't be used as storage for an rtc_time
+    rtc_time rtcTime{};
+    if (int ret = GetTime(rtcTime); ret < 0) {
+        return ret;
+    }
+
+    time = {};
+    time.tm_sec = rtcTime.tm_sec;
+    time.tm_min = rtcTime.tm_min;
+    time.tm_hour = rtcTime.tm_hour;
+    time.tm_mday = rtcTime.tm_mday;
+    time.tm_mon = rtcTime.tm_mon;
+    time.tm_year = rtcTime.tm_year;
+    time.tm_wday = rtcTime.tm_wday;
+    time.tm_yday = rtcTime.tm_yday;
+    time.tm_isdst = rtcTime.tm_isdst;
+    return 0;
+}
 
 int CRtc::GetMillisTime(uint64_t& millis) {
     rtc_time rtcTime{};
@@ -120,7 +138,19 @@ int CRtc::SetTime(rtc_time& rtcTime) {
     return 0;
 }
 
-int CRtc::SetTime(tm& time) { return SetTime(*reinterpret_cast<rtc_time*>(&time)); }
+int CRtc::SetTime(tm& time) {
+    rtc_time rtcTime{};
+    rtcTime.tm_sec = time.tm_sec;
+    rtcTime.tm_min = time.tm_min;
+    rtcTime.tm_hour = time.tm_hour;
+    rtcTime.tm_mday = time.tm_mday;
+    rtcTime.tm_mon = time.tm_mon;
+    rtcTime.tm_year = time.tm_year;
+    rtcTime.tm_wday = time.tm_wday;
+    rtcTime.tm_yday = time.tm_yday;
+    rtcTime.tm_isdst = time.tm_isdst;
+    return SetTime(rtcTime);
+}
 
 int CRtc::SetUnixTime(time_t unixTimestamp) {
     tm* tmTime = gmtime(&unixTimestamp);
@@ -129,5 +159,5 @@ int CRtc::SetUnixTime(time_t unixTimestamp) {
         return -1;
     }
 
-    return SetTime(*reinterpret_cast<rtc_time*>(tmTime));
+    return SetTime(*tmTime);
 }
