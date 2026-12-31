@@ -185,14 +185,15 @@ void CSensingTenant::calibrateADXL375() {
     imuAccels[1] = imuAccelerometer.GetSensorValue(SENSOR_CHAN_ACCEL_Y);
     imuAccels[2] = imuAccelerometer.GetSensorValue(SENSOR_CHAN_ACCEL_Z);
 
-    // Convert to micro m/s^2 to compare against SENSOR_G
+    // Convert to micro-g, so 1 g is 1,000,000
     int32_t imuX = sensor_ms2_to_ug(&imuAccels[0]);
     int32_t imuY = sensor_ms2_to_ug(&imuAccels[1]);
     int32_t imuZ = sensor_ms2_to_ug(&imuAccels[2]);
 
-    int32_t xDiff = abs(abs(imuX) - SENSOR_G);
-    int32_t yDiff = abs(abs(imuY) - SENSOR_G);
-    int32_t zDiff = abs(abs(imuZ) - SENSOR_G);
+    static constexpr int32_t oneGInMicroG = 1'000'000;
+    int32_t xDiff = abs(abs(imuX) - oneGInMicroG);
+    int32_t yDiff = abs(abs(imuY) - oneGInMicroG);
+    int32_t zDiff = abs(abs(imuZ) - oneGInMicroG);
 
     if (xDiff < yDiff && xDiff < zDiff) {
         calibGravOrientation =
