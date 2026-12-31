@@ -6,6 +6,7 @@
 #include <f_core/os/flight_log.hpp>
 #include <f_core/utils/c_observer.h>
 #include <f_core/utils/c_soft_timer.h>
+#include <zephyr/sys/atomic.h>
 
 class CPyroControlObserver : public CObserver {
   public:
@@ -37,6 +38,7 @@ class CPyroControlObserver : public CObserver {
 
     // CFlightLog flightLog{"flight.log"};
     CSoftTimer chargeDisableTimer;
+    atomic_t chargesFired = ATOMIC_INIT(0);
 
     std::array<PyroTrio, 4> pyroTrios{
         PyroTrio{CGpio(GPIO_DT_SPEC_GET(DT_ALIAS(pyro_sns_0), gpios)),
