@@ -76,12 +76,12 @@ void CSensingTenant::Run() {
 #endif
 
     // Note that compilers don't accept references to packed struct fields
-    uint32_t tmpTimestamp = 0;
+    uint64_t tmpTimestamp = 0;
     if (int ret = rtc.GetMillisTime(tmpTimestamp); ret < 0) {
         // LOG_ERR("Failed to get time from RTC");
         timestampedData.timestamp = k_uptime_get();
     } else {
-        timestampedData.timestamp = tmpTimestamp;
+        timestampedData.timestamp = static_cast<uint32_t>(tmpTimestamp);
     }
 
     // NOTE: Intentionally swapping ADXL375 X and Y axes
