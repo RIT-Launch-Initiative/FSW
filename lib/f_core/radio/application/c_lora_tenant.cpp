@@ -1,4 +1,5 @@
 #include <f_core/radio/application/c_lora_tenant.h>
+#include <zephyr/logging/log.h>
 
 LOG_MODULE_REGISTER(CLoraTenant);
 

@@ -37,6 +37,10 @@ class CDataLoggerTenant : public CRunnableTenant {
                     syncTimer.StartTimer(syncTimeout);
                 }
             }
+
+            if (!messagePort.ConsumesOnReceive()) {
+                break;
+            }
         }
 
         dataLogger.Sync();

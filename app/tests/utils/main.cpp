@@ -3,6 +3,7 @@
  *
  * SPDX-License-Identifier: Apache-2.0
  */
+#include "f_core/utils/c_hashmap.h"
 #include "f_core/utils/debouncer.hpp"
 
 #include <stdio.h>
@@ -80,3 +81,31 @@ ZTEST(debouncer, test_simulated_flight) {
 }
 
 ZTEST_SUITE(debouncer, NULL, NULL, NULL, NULL, NULL);
+
+ZTEST(hashmap, test_insert_and_capacity) {
+    CHashMap<int, int, 2> map;
+    zassert_true(map.Insert(1, 10));
+    zassert_false(map.Insert(1, 11), "duplicate key");
+    zassert_true(map.Insert(2, 20));
+    zassert_false(map.Insert(3, 30), "over capacity");
+    zassert_equal(map.Size(), 2);
+    zassert_equal(map.Get(1).value(), 10);
+    zassert_false(map.Get(3).has_value());
+}
+
+ZTEST(hashmap, test_remove) {
+    CHashMap<int, int> map = {{1, 10}, {2, 20}, {3, 30}};
+    zassert_false(map.Remove(9));
+    zassert_equal(map.Size(), 3, "missing key changed the size");
+    zassert_true(map.Remove(1));
+    zassert_equal(map.Size(), 2);
+    zassert_false(map.Contains(1));
+    zassert_equal(map.Get(3).value(), 30);
+
+    zassert_true(map.Remove(2));
+    zassert_true(map.Remove(3));
+    zassert_false(map.Remove(3));
+    zassert_equal(map.Size(), 0);
+}
+
+ZTEST_SUITE(hashmap, NULL, NULL, NULL, NULL, NULL);

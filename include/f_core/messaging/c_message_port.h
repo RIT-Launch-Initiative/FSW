@@ -34,6 +34,11 @@ class CMessagePort {
     virtual int Receive(T& message, const k_timeout_t timeout = K_NO_WAIT) = 0;
 
     /**
+     * @return false if receiving leaves the message in place, so the port can't be drained
+     */
+    virtual bool ConsumesOnReceive() const { return true; }
+
+    /**
      * Clear the message port
      */
     virtual void Clear() = 0;

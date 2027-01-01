@@ -7,7 +7,7 @@
 
 /**
  * Message port holding only the newest message
- * Never drain this port with a loop that waits for Receive to fail
+ * Loops that drain a port must check ConsumesOnReceive()
  */
 template <typename T>
 class CLatestMessagePort : public CMessagePort<T> {
@@ -31,6 +31,11 @@ class CLatestMessagePort : public CMessagePort<T> {
      * See parent docs
      */
     int Receive(T& message, const k_timeout_t timeout) override { return mailbox.read(message) ? 0 : -ENOMSG; }
+
+    /**
+     * See parent docs
+     */
+    bool ConsumesOnReceive() const override { return false; }
 
     /**
      * See parent docs
