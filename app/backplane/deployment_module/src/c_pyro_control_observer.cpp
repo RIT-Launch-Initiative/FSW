@@ -1,7 +1,5 @@
 #include "c_pyro_control_observer.h"
 
-#include "f_core/os/n_rtos.h"
-
 #include <cstdio>
 #include <f_core/n_alerts.h>
 #include <zephyr/drivers/rtc.h>
@@ -13,7 +11,6 @@ static void chargeDisableTimerCallback(k_timer* timer) {
     auto* observer = static_cast<CPyroControlObserver*>(timer->user_data);
 
     observer->DisableCallback();
-    NRtos::ResumeTask("Networking Task");
 }
 
 CPyroControlObserver::CPyroControlObserver() : chargeDisableTimer(chargeDisableTimerCallback) {
@@ -27,6 +24,13 @@ void CPyroControlObserver::Notify(void* ctx) {
 
     switch (*static_cast<NAlerts::AlertType*>(ctx)) {
         case NAlerts::NOSEOVER:
+            // Runs on Zephyr's shared socket service thread, so it must never block or suspend
+            // Fire at most once per boot, so a repeated alerts cant energize channels again
+            if (!atomic_cas(&chargesFired, 0, 1)) {
+                LOG_WRN("Charges already fired, ignoring noseover");
+                break;
+            }
+
             LOG_INF("Noseover detected. Deploying charges in one second.");
             // flightLog.Write("Noseover detected. Deploying charges in one second.");
             // TODO: Settings library for handling deployment timing
@@ -41,9 +45,6 @@ void CPyroControlObserver::Notify(void* ctx) {
             }
             // flightLog.Write("Finished deploying charges");
             chargeDisableTimer.StartTimer(3000);
-            // Must suspend the networking task. If we get a new event, process after we
-            // process the last one. Otherwise, we can fault during interrupt handling
-            NRtos::SuspendCurrentTask();
             break;
         default:
             break;

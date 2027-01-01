@@ -8,15 +8,14 @@
 
 K_MSGQ_DEFINE(broadcastQueue, sizeof(LaunchLoraFrame), 10, 4);
 static auto loraBroadcastMsgQueue = CMsgqMessagePort<LaunchLoraFrame>(broadcastQueue);
-static auto udpBroadcastMsgQueue = CMsgqMessagePort<LaunchLoraFrame>(broadcastQueue);
 
 CReceiverModule::CReceiverModule()
     : CProjectConfiguration(),
 #ifndef CONFIG_ARCH_POSIX
       lora(*DEVICE_DT_GET(DT_ALIAS(lora))),
 #endif
-      loraBroadcastMessagePort(loraBroadcastMsgQueue),
-      udpBroadcastMessagePort(udpBroadcastMsgQueue) {}
+      loraBroadcastMessagePort(loraBroadcastMsgQueue) {
+}
 
 void CReceiverModule::AddTenantsToTasks() {
     // Networking

@@ -43,7 +43,6 @@ void CPadFlightLandedStateMachine::Clock() {
             }
 
             LandedRun();
-            state = State::GROUND;
             break;
         case State::GROUND:
             GroundRun();

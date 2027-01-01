@@ -1,6 +1,5 @@
 #pragma once
 
-#include "c_udp_listener_tenant.h"
 #include "f_core/radio/frame_handlers/c_lora_freq_request_tenant.h"
 
 // F-Core Includes
@@ -10,6 +9,7 @@
 #include <f_core/c_project_configuration.h>
 #include <f_core/messaging/c_message_port.h>
 #include <f_core/os/c_task.h>
+#include <f_core/radio/application/c_udp_listener_tenant.h>
 #include <f_core/radio/c_lora.h>
 #include <f_core/radio/frame_handlers/c_lora_frame_to_udp_handler.h>
 #include <n_autocoder_network_defs.h>
@@ -51,7 +51,6 @@ class CReceiverModule : public CProjectConfiguration {
 
     // Message Ports
     CMessagePort<LaunchLoraFrame>& loraBroadcastMessagePort;
-    CMessagePort<LaunchLoraFrame>& udpBroadcastMessagePort;
 
     // Tenants
 #ifndef CONFIG_ARCH_POSIX

@@ -36,6 +36,15 @@ void CDownlinkSchedulerTenant::SendFrame(LaunchLoraFrame& frame) {
     }
 }
 
+void CDownlinkSchedulerTenant::SendLatest(CMessagePort<LaunchLoraFrame>& port) {
+    LaunchLoraFrame frame{};
+    if (port.Receive(frame, K_NO_WAIT) < 0 || frame.Size == 0) {
+        return;
+    }
+
+    SendFrame(frame);
+}
+
 void CDownlinkSchedulerTenant::HandleFrame(const ReceivedLaunchLoraFrame& rxFrame) {
     const LaunchLoraFrame& frame = rxFrame.Frame;
     if (this->state == State::PAD || this->state == State::LANDED) {
@@ -49,14 +58,7 @@ void CDownlinkSchedulerTenant::HandleFrame(const ReceivedLaunchLoraFrame& rxFram
                 continue;
             }
 
-            CMessagePort<LaunchLoraFrame>* portMsgPort = portMsgPortOpt.value();
-            LaunchLoraFrame telemFrame{};
-            int ret = portMsgPort->Receive(telemFrame, K_NO_WAIT);
-            if (ret < 0) {
-                LOG_ERR("Failed to receive telemetry frame on port %d", port);
-            }
-
-            SendFrame(telemFrame);
+            SendLatest(*portMsgPortOpt.value());
         }
     }
 }
@@ -73,11 +75,6 @@ void CDownlinkSchedulerTenant::PadRun() {
 }
 
 void CDownlinkSchedulerTenant::FlightRun() {
-    // If we are nearing full, clear out the queue to make space for the most recent data
-    if (loraDownlinkMessagePort.AvailableSpace() <= telemetryMessagePortMap.Size()) {
-        loraDownlinkMessagePort.Clear();
-    }
-
     for (auto const& [port, timer] : telemetryDownlinkTimers) {
         if (timer->IsExpired()) {
             auto portMsgPortOpt = telemetryMessagePortMap.Get(port);
@@ -85,15 +82,7 @@ void CDownlinkSchedulerTenant::FlightRun() {
                 continue;
             }
 
-            CMessagePort<LaunchLoraFrame>* portMsgPort = portMsgPortOpt.value();
-            LaunchLoraFrame telemFrame{};
-            int ret = portMsgPort->Receive(telemFrame, K_NO_WAIT);
-            if (ret < 0) {
-                LOG_ERR("Failed to receive telemetry frame on port %d", port);
-                continue;
-            }
-
-            SendFrame(telemFrame);
+            SendLatest(*portMsgPortOpt.value());
         }
     }
 }
@@ -107,14 +96,7 @@ void CDownlinkSchedulerTenant::LandedRun() {
     auto gnssTimer = telemetryDownlinkTimers.GetPtr(NNetworkDefs::RADIO_MODULE_GNSS_DATA_PORT)->get();
 
     if (gnssTimer->IsExpired()) {
-        LaunchLoraFrame telemFrame{};
-        int ret = gnssMessagePort->Receive(telemFrame, K_NO_WAIT);
-        if (ret < 0) {
-            LOG_ERR("Failed to receive GNSS telemetry frame");
-            return;
-        }
-
-        SendFrame(telemFrame);
+        SendLatest(*gnssMessagePort);
     }
 }
 

@@ -4,7 +4,6 @@
 #include "c_gnss_tenant.h"
 #include "c_remote_gpio_handler.h"
 #include "c_state_machine_updater.h"
-#include "c_udp_listener_tenant.h"
 
 // F-Core Includes
 #include <f_core/c_project_configuration.h>
@@ -17,6 +16,7 @@
 #include <f_core/os/tenants/c_datalogger_tenant.h>
 #include <f_core/radio/application/c_callsign_broadcast_tenant.h>
 #include <f_core/radio/application/c_lora_tenant.h>
+#include <f_core/radio/application/c_udp_listener_tenant.h>
 #include <f_core/radio/frame_handlers/c_frequency_change_handler.h>
 #include <f_core/radio/frame_handlers/c_lora_frame_to_udp_handler.h>
 

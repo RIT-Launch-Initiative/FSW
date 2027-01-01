@@ -5,7 +5,9 @@
  */
 #include "f_core/utils/c_hashmap.h"
 #include "f_core/utils/debouncer.hpp"
+#include "f_core/utils/n_saturate.h"
 
+#include <math.h>
 #include <stdio.h>
 #include <string.h>
 #include <zephyr/ztest.h>
@@ -109,3 +111,24 @@ ZTEST(hashmap, test_remove) {
 }
 
 ZTEST_SUITE(hashmap, NULL, NULL, NULL, NULL, NULL);
+
+ZTEST(saturate, test_in_range_is_unchanged) {
+    zassert_equal(NSaturate::ToInt16(0.0f), 0);
+    zassert_equal(NSaturate::ToInt16(12345.9f), 12345);
+    zassert_equal(NSaturate::ToInt16(-12345.9f), -12345);
+}
+
+ZTEST(saturate, test_boundaries) {
+    zassert_equal(NSaturate::ToInt16(32767.0f), INT16_MAX);
+    zassert_equal(NSaturate::ToInt16(32768.0f), INT16_MAX);
+    zassert_equal(NSaturate::ToInt16(-32768.0f), INT16_MIN);
+    zassert_equal(NSaturate::ToInt16(-32769.0f), INT16_MIN);
+}
+
+ZTEST(saturate, test_non_finite) {
+    zassert_equal(NSaturate::ToInt16(INFINITY), INT16_MAX);
+    zassert_equal(NSaturate::ToInt16(-INFINITY), INT16_MIN);
+    zassert_equal(NSaturate::ToInt16(NAN), 0);
+}
+
+ZTEST_SUITE(saturate, NULL, NULL, NULL, NULL, NULL);

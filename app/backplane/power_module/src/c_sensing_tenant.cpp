@@ -4,6 +4,7 @@
 
 #include <f_core/device/sensor/c_shunt.h>
 #include <f_core/n_alerts.h>
+#include <f_core/utils/n_saturate.h>
 #include <zephyr/logging/log.h>
 
 LOG_MODULE_REGISTER(CSensingTenant);
@@ -41,11 +42,11 @@ void CSensingTenant::Run() {
     }
 
     // Note that compilers don't accept references to packed struct fields
-    uint32_t tmpTimestamp = 0;
+    uint64_t tmpTimestamp = 0;
     if (int ret = rtc.GetMillisTime(tmpTimestamp); ret < 0) {
         LOG_ERR("Failed to get time from RTC (%d)", ret);
     } else {
-        timestampedData.timestamp = tmpTimestamp;
+        timestampedData.timestamp = static_cast<uint32_t>(tmpTimestamp);
     }
 
     // NOTE: The below calibration values were determined based on using a load tester
@@ -70,6 +71,7 @@ void CSensingTenant::Run() {
     dataToBroadcast.Send(data, K_MSEC(5));
     sendDownlinkData(data);
 
+    applyLoggingRequest();
     if (timer.IsExpired()) {
         dataToLog.Send(timestampedData, K_MSEC(5));
         NRtos::ResumeTask("Data Logging Task");
@@ -77,16 +79,16 @@ void CSensingTenant::Run() {
 }
 
 void CSensingTenant::Notify(void* ctx) {
-    // TODO: Knock, knock! Race condition...
+    // Runs on alert tenant thread. Record the req and let Run act. Latest alert wins
     switch (*static_cast<NAlerts::AlertType*>(ctx)) {
         case NAlerts::BOOST:
             LOG_INF("Boost detected. Logging data.");
-            timer.StartTimer(500); // Log every half a second during flight
+            atomic_set(&loggingRequest, START_FLIGHT_LOGGING);
             break;
 
         case NAlerts::LANDED:
             LOG_INF("Landing detected. Disabling logging.");
-            timer.StopTimer(); // Stop logging
+            atomic_set(&loggingRequest, STOP_LOGGING);
             break;
 
         default:
@@ -94,14 +96,29 @@ void CSensingTenant::Notify(void* ctx) {
     }
 }
 
+void CSensingTenant::applyLoggingRequest() {
+    switch (atomic_clear(&loggingRequest)) {
+        case START_FLIGHT_LOGGING:
+            timer.StartTimer(500); // Log every half a second during flight
+            break;
+
+        case STOP_LOGGING:
+            timer.StopTimer();
+            break;
+
+        default:
+            break;
+    }
+}
+
 void CSensingTenant::sendDownlinkData(const NTypes::SensorData& data) {
     NTypes::LoRaBroadcastSensorData downlinkData{
-        .RailBattery = {.Voltage = static_cast<int16_t>(CSensorDevice::ToMilliUnits(data.RailBattery.Voltage)),
-                        .Current = static_cast<int16_t>(CSensorDevice::ToMilliUnits(data.RailBattery.Current)),
-                        .Power = static_cast<int16_t>(CSensorDevice::ToMilliUnits(data.RailBattery.Power))},
-        .Rail3v3 = {.Voltage = static_cast<int16_t>(CSensorDevice::ToMilliUnits(data.Rail3v3.Voltage)),
-                    .Current = static_cast<int16_t>(CSensorDevice::ToMilliUnits(data.Rail3v3.Current)),
-                    .Power = static_cast<int16_t>(CSensorDevice::ToMilliUnits(data.Rail3v3.Power))}};
+        .RailBattery = {.Voltage = NSaturate::ToInt16(CSensorDevice::ToMilliUnits(data.RailBattery.Voltage)),
+                        .Current = NSaturate::ToInt16(CSensorDevice::ToMilliUnits(data.RailBattery.Current)),
+                        .Power = NSaturate::ToInt16(CSensorDevice::ToMilliUnits(data.RailBattery.Power))},
+        .Rail3v3 = {.Voltage = NSaturate::ToInt16(CSensorDevice::ToMilliUnits(data.Rail3v3.Voltage)),
+                    .Current = NSaturate::ToInt16(CSensorDevice::ToMilliUnits(data.Rail3v3.Current)),
+                    .Power = NSaturate::ToInt16(CSensorDevice::ToMilliUnits(data.Rail3v3.Power))}};
 
     dataToDownlink.Send(downlinkData, K_MSEC(5));
 }

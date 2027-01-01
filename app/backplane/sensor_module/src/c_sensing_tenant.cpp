@@ -76,12 +76,12 @@ void CSensingTenant::Run() {
 #endif
 
     // Note that compilers don't accept references to packed struct fields
-    uint32_t tmpTimestamp = 0;
+    uint64_t tmpTimestamp = 0;
     if (int ret = rtc.GetMillisTime(tmpTimestamp); ret < 0) {
         // LOG_ERR("Failed to get time from RTC");
         timestampedData.timestamp = k_uptime_get();
     } else {
-        timestampedData.timestamp = tmpTimestamp;
+        timestampedData.timestamp = static_cast<uint32_t>(tmpTimestamp);
     }
 
     // NOTE: Intentionally swapping ADXL375 X and Y axes
@@ -185,14 +185,15 @@ void CSensingTenant::calibrateADXL375() {
     imuAccels[1] = imuAccelerometer.GetSensorValue(SENSOR_CHAN_ACCEL_Y);
     imuAccels[2] = imuAccelerometer.GetSensorValue(SENSOR_CHAN_ACCEL_Z);
 
-    // Convert to micro m/s^2 to compare against SENSOR_G
+    // Convert to micro-g, so 1 g is 1,000,000
     int32_t imuX = sensor_ms2_to_ug(&imuAccels[0]);
     int32_t imuY = sensor_ms2_to_ug(&imuAccels[1]);
     int32_t imuZ = sensor_ms2_to_ug(&imuAccels[2]);
 
-    int32_t xDiff = abs(abs(imuX) - SENSOR_G);
-    int32_t yDiff = abs(abs(imuY) - SENSOR_G);
-    int32_t zDiff = abs(abs(imuZ) - SENSOR_G);
+    static constexpr int32_t oneGInMicroG = 1'000'000;
+    int32_t xDiff = abs(abs(imuX) - oneGInMicroG);
+    int32_t yDiff = abs(abs(imuY) - oneGInMicroG);
+    int32_t zDiff = abs(abs(imuZ) - oneGInMicroG);
 
     if (xDiff < yDiff && xDiff < zDiff) {
         calibGravOrientation =
