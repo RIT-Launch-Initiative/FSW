@@ -5,13 +5,14 @@
 
 #include <zephyr/kernel.h>
 
+/**
+ * Message port holding only the newest message
+ * Never drain this port with a loop that waits for Receive to fail
+ */
 template <typename T>
 class CLatestMessagePort : public CMessagePort<T> {
   public:
-    /**
-     * Constructor
-     */
-    explicit CLatestMessagePort(const uint32_t spinsBeforeYield = 64) : mailbox(spinsBeforeYield) {}
+    CLatestMessagePort() = default;
 
     /**
      * Destructor
@@ -29,10 +30,7 @@ class CLatestMessagePort : public CMessagePort<T> {
     /**
      * See parent docs
      */
-    int Receive(T& message, const k_timeout_t timeout) override {
-        mailbox.read(message);
-        return 0;
-    }
+    int Receive(T& message, const k_timeout_t timeout) override { return mailbox.read(message) ? 0 : -ENOMSG; }
 
     /**
      * See parent docs

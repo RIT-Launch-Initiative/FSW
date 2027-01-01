@@ -1,11 +1,12 @@
 #pragma once
 
 #include <type_traits>
-#include <zephyr/sys/atomic.h>
+#include <zephyr/kernel.h>
 
 /**
  * Overwriteable mailbox for latest value of type T.
  * A mailbox with no data published to it yet will return a zeroed value.
+ * Safe with any number of readers and writers, at any priority, including ISRs.
  *
  * @param T Type of the value to be stored in the mailbox
  */
@@ -14,15 +15,7 @@ class CLatestMailbox {
     static_assert(std::is_trivially_copyable_v<T>, "LatestMailbox<T> requires T to be trivially copyable");
 
   public:
-    /**
-     * Constructor
-     * NOTE: Latest value is memset to 0 on construction to avoid undefined state
-     * @param spinsBeforeYield Number of spins to do before yielding the thread
-     */
-    CLatestMailbox(const uint32_t spinsBeforeYield = 64) : spinsBeforeYield(spinsBeforeYield) {
-        atomic_clear(&seq);
-        memset(&value, 0, sizeof(T));
-    }
+    CLatestMailbox() = default;
 
     ~CLatestMailbox() = default;
 
@@ -31,11 +24,10 @@ class CLatestMailbox {
      * @param val The value to publish to the mailbox
      */
     void publish(const T& val) {
-        // Odd means write in progress
-        // Even means stable.
-        atomic_inc(&seq);
+        const k_spinlock_key_t key = k_spin_lock(&lock);
         value = val;
-        atomic_inc(&seq);
+        hasValue = true;
+        k_spin_unlock(&lock, key);
     }
 
     /**
@@ -51,30 +43,18 @@ class CLatestMailbox {
     /**
      * Read the latest value into a reference
      * @param out[out] Where to store the latest value
+     * @return true if a value has been published, false if out is just the zeroed default
      */
-    void read(T& out) const {
-        atomic_val_t a;
-        atomic_val_t b;
-        uint32_t spins = 0;
-        do {
-            a = atomic_get(&seq);
-            out = value;
-            b = atomic_get(&seq);
-            if ((a != b) || (a & 1)) {
-                if (spins++ > spinsBeforeYield) {
-                    spins = 0;
-                    k_yield();
-                }
-            } else {
-                break;
-            }
-        } while (true);
+    bool read(T& out) const {
+        const k_spinlock_key_t key = k_spin_lock(&lock);
+        out = value;
+        const bool published = hasValue;
+        k_spin_unlock(&lock, key);
+        return published;
     }
 
   private:
-    // mutable since atomic_t isn't const friendly
-    // Zephyr's atomic functions for seq utilize sequential consistent memory order
-    mutable atomic_t seq{};
+    mutable k_spinlock lock{};
     T value{};
-    const uint32_t spinsBeforeYield;
+    bool hasValue = false;
 };
