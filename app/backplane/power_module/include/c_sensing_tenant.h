@@ -7,6 +7,7 @@
 #include <f_core/utils/c_observer.h>
 #include <f_core/utils/c_soft_timer.h>
 #include <n_autocoder_types.h>
+#include <zephyr/sys/atomic.h>
 
 class CSensingTenant : public CRunnableTenant, public CObserver {
   public:
@@ -27,11 +28,16 @@ class CSensingTenant : public CRunnableTenant, public CObserver {
     void Notify(void *ctx) override;
 
   private:
+    enum LoggingRequest : atomic_val_t { NONE = 0, START_FLIGHT_LOGGING, STOP_LOGGING };
+
     CMessagePort<NTypes::SensorData> &dataToBroadcast;
     CMessagePort<NTypes::TimestampedSensorData> &dataToLog;
     CMessagePort<NTypes::LoRaBroadcastSensorData> &dataToDownlink;
     CSoftTimer timer{nullptr, nullptr};
+    atomic_t loggingRequest = ATOMIC_INIT(NONE);
     CRtc rtc{*DEVICE_DT_GET(DT_ALIAS(rtc))};
 
     void sendDownlinkData(const NTypes::SensorData &data);
+
+    void applyLoggingRequest();
 };
