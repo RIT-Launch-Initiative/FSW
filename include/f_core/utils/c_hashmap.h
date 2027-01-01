@@ -4,7 +4,6 @@
 #include <initializer_list>
 #include <optional>
 #include <utility>
-#include <zephyr/sys/printk.h>
 
 /**
  * Fixed capacity map that never allocates. Lookups are a linear search, which suits the handful of keys we store.
@@ -51,7 +50,6 @@ class CHashMap {
         }
 
         if (size == Capacity) {
-            printk("CHashMap is full\n"); // LOG doesn't work well in templates
             return false;
         }
 
