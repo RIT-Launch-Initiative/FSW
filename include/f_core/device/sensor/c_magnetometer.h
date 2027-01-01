@@ -2,6 +2,7 @@
 
 #include "c_sensor_device.h"
 
+#include <array>
 #include <zephyr/device.h>
 
 class CMagnetometer : public CSensorDevice {
@@ -29,11 +30,5 @@ class CMagnetometer : public CSensorDevice {
   private:
     using CBase = CSensorDevice;
 
-    typedef struct {
-        sensor_value x;
-        sensor_value y;
-        sensor_value z;
-    } SMagnetometerData;
-
-    SMagnetometerData magData;
+    std::array<sensor_value, 3> magData{};
 };

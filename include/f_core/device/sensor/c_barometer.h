@@ -30,5 +30,5 @@ class CBarometer : public CSensorDevice {
         sensor_value temperature;
     } SBarometerData;
 
-    SBarometerData barometerData;
+    SBarometerData barometerData{};
 };

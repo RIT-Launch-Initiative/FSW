@@ -2,6 +2,8 @@
 
 #include "c_sensor_device.h"
 
+#include <array>
+
 class CAccelerometer : public CSensorDevice {
   public:
     /**
@@ -23,11 +25,5 @@ class CAccelerometer : public CSensorDevice {
   private:
     using CBase = CSensorDevice;
 
-    typedef struct {
-        sensor_value x;
-        sensor_value y;
-        sensor_value z;
-    } SAccelerometerData;
-
-    SAccelerometerData acceleration;
+    std::array<sensor_value, 3> acceleration{};
 };

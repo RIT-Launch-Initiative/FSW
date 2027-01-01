@@ -41,11 +41,11 @@ void CSensingTenant::Run() {
     }
 
     // Note that compilers don't accept references to packed struct fields
-    uint32_t tmpTimestamp = 0;
+    uint64_t tmpTimestamp = 0;
     if (int ret = rtc.GetMillisTime(tmpTimestamp); ret < 0) {
         LOG_ERR("Failed to get time from RTC (%d)", ret);
     } else {
-        timestampedData.timestamp = tmpTimestamp;
+        timestampedData.timestamp = static_cast<uint32_t>(tmpTimestamp);
     }
 
     // NOTE: The below calibration values were determined based on using a load tester

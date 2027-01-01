@@ -29,5 +29,5 @@ class CShunt : public CSensorDevice {
         sensor_value power;
     } SShuntData;
 
-    SShuntData shuntData;
+    SShuntData shuntData{};
 };

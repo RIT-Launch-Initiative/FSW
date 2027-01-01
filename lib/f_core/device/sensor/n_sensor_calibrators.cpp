@@ -71,6 +71,7 @@ bool NSensorCalibrators::CalibrateADXL375(CAccelerometer& accelerometer, uint16_
     int64_t sumX = 0;
     int64_t sumY = 0;
     int64_t sumZ = 0;
+    uint16_t validSamples = 0;
 
     // Sleep a bit to let things settle
     k_msleep(5);
@@ -95,13 +96,20 @@ bool NSensorCalibrators::CalibrateADXL375(CAccelerometer& accelerometer, uint16_
         sumX += mps2_to_mg(accels[0]);
         sumY += mps2_to_mg(accels[1]);
         sumZ += mps2_to_mg(accels[2]);
+        validSamples++;
 
         k_msleep(5);
     }
 
-    int32_t avgX = i32DivideAndRound(sumX, nSamples);
-    int32_t avgY = i32DivideAndRound(sumY, nSamples);
-    int32_t avgZ = i32DivideAndRound(sumZ, nSamples);
+    // Offsets are still zero here, so bailing out leaves the sensor uncorrected rather than wrongly corrected
+    if (validSamples == 0 || validSamples < nSamples / 2) {
+        LOG_ERR("Only %d of %d accelerometer samples were valid, skipping calibration", validSamples, nSamples);
+        return false;
+    }
+
+    int32_t avgX = i32DivideAndRound(sumX, validSamples);
+    int32_t avgY = i32DivideAndRound(sumY, validSamples);
+    int32_t avgZ = i32DivideAndRound(sumZ, validSamples);
     LOG_INF("Accelerometer averages (mg): X=%d, Y=%d, Z=%d", avgX, avgY, avgZ);
 
     const TargetMg target = accelTargetFromOrientation(gravityOrientation);
@@ -128,9 +136,11 @@ bool NSensorCalibrators::CalibrateADXL375(CAccelerometer& accelerometer, uint16_
     sensor_value offset[] = {offsetX, offsetY, offsetZ};
 
     // Set the offsets
-    bool ret = accelerometer.Configure(SENSOR_CHAN_ACCEL_XYZ, SENSOR_ATTR_OFFSET, offset);
+    int ret = accelerometer.Configure(SENSOR_CHAN_ACCEL_XYZ, SENSOR_ATTR_OFFSET, offset);
     if (ret != 0) {
-        LOG_WRN("Failed to set accelerometer offsets during calibration: %d", ret);
+        LOG_ERR("Failed to set accelerometer offsets during calibration: %d", ret);
+        resetAccelerometerOffsets(accelerometer);
+        return false;
     }
 
     LOG_INF("Accelerometer calibration complete. Offsets set to X: %d, Y: %d, Z: %d", ofsRegX, ofsRegY, ofsRegZ);
