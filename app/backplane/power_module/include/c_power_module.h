@@ -74,7 +74,7 @@ class CPowerModule : public CProjectConfiguration {
     // 68.1 ms based on our devicetree configuration, and we don't need to sample that quickly
     static constexpr int ina219SampleTimeMillis = 69;
 
-    CTask networkTask{"Networking Task", 15, 3072, ina219SampleTimeMillis};
-    CTask sensingTask{"Sensing Task", 15, 2048, ina219SampleTimeMillis};
-    CTask dataLoggingTask{"Data Logging Task", 15, 2048, 0};
+    CTask networkTask{"Networking Task", 14, 3072, ina219SampleTimeMillis};
+    CTask sensingTask{"Sensing Task", 14, 2048, ina219SampleTimeMillis};
+    CTask dataLoggingTask{"Data Logging Task", 14, 2048, 0};
 };

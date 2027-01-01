@@ -21,12 +21,15 @@ class CTask {
      * @param stackSize Size of the stack to allocate
      * @param sleepTimeMs Time to sleep between a single cycle of the task
      */
-    CTask(const char* name, int priority = CONFIG_NUM_PREEMPT_PRIORITIES, int stackSize = 512, int sleepTimeMs = 0);
+    CTask(const char* name, int priority = K_LOWEST_APPLICATION_THREAD_PRIO, int stackSize = 512, int sleepTimeMs = 0);
 
     /**
      * Destructor
      */
     ~CTask();
+
+    CTask(const CTask&) = delete;
+    CTask& operator=(const CTask&) = delete;
 
     /**
      * Initialize the tenants and create the thread without starting it
