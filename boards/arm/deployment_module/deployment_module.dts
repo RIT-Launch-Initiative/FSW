@@ -217,14 +217,6 @@
 	};
 };
 
-&spi2 {
-	pinctrl-0 = <&spi2_sck_pb13 &spi2_miso_pc2 &spi2_mosi_pc1>;
-	cs-gpios = <&gpioc 0 GPIO_ACTIVE_LOW>;
-
-	pinctrl-names = "default";
-	status = "okay";
-};
-
 &i2c1 {
 	pinctrl-0 = <&i2c1_scl_pb6 &i2c1_sda_pb7>;
 	pinctrl-names = "default";
