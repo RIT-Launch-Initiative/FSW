@@ -29,11 +29,11 @@ int main() {
     static CMsgqMessagePort<bool> completedPort(completedQueue);
 
     static CPublisher publisher(messagePort);
-    static CTask publisherTask("Publisher Task", 15, 512);
+    static CTask publisherTask("Publisher Task", 14, 512);
     publisherTask.AddTenant(publisher);
 
     static CReceiver receiver(messagePort, completedPort, 10);
-    static CTask receiverTask("Receiver Task", 15, 512);
+    static CTask receiverTask("Receiver Task", 14, 512);
     receiverTask.AddTenant(receiver);
 
     NRtos::AddTask(publisherTask);

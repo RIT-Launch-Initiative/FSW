@@ -115,8 +115,8 @@ class CRadioModule : public CProjectConfiguration {
                                                    NNetworkDefs::RADIO_MODULE_FREQUENCY_CHANGE_RESPONSE_PORT};
 
     // Tasks
-    CTask networkingTask{"Networking Task", 14, 3072, 5};
-    CTask gnssTask{"GNSS Task", 15, 1024, 2000};
-    CTask dataLoggingTask{"Data Logging Task", 15, 2048, 10};
-    CTask loraTask{"LoRa Task", 14, 2048, 10};
+    CTask networkingTask{"Networking Task", 13, 3072, 5};
+    CTask gnssTask{"GNSS Task", 14, 1024, 2000};
+    CTask dataLoggingTask{"Data Logging Task", 14, 2048, 10};
+    CTask loraTask{"LoRa Task", 13, 2048, 10};
 };

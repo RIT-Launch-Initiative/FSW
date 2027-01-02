@@ -1,20 +1,23 @@
 #pragma once
 
+#include <array>
+#include <initializer_list>
 #include <optional>
-#include <unordered_map>
-#include <zephyr/logging/log.h>
+#include <utility>
 
 /**
- * Wrapper around C++ unordered_map that blocks inserting new keys during RTOS runtime (threads)
- * Main thread is the only thread allowed to allocate to the map, so the function is expected
- * to only be called when tenants are initializing
+ * Fixed capacity map that never allocates. Lookups are a linear search, which suits the handful of keys we store.
+ * Not thread safe. Remove() may move entries, so don't hold a pointer from GetPtr() across it
  *
  * @tparam KeyType Type for the key
  * @tparam ValueType Type for the value
+ * @tparam Capacity Most entries the map can hold
  */
-template <typename KeyType, typename ValueType>
+template <typename KeyType, typename ValueType, std::size_t Capacity = 8>
 class CHashMap {
   public:
+    using Entry = std::pair<KeyType, ValueType>;
+
     CHashMap() = default;
 
     CHashMap(std::initializer_list<std::pair<const KeyType, ValueType>> initList) {
@@ -23,81 +26,73 @@ class CHashMap {
         }
     }
 
-    bool Insert(const KeyType& key, const ValueType& value) {
-        if (!isMainThreadCurrent()) {
-            if (!map.contains(key) && size > maxSizeReachedAtStartup) {
-                printk(
-                    "Attempted to insert more than the maximum size of the hashmap post-startup\n"); // LOG doesn't work well in templates
-// Only fatal in debug mode. Unlikely to occur in an actual flight, and in the off-chance it does we shouldn't fatal the entire system over it
-#ifdef CONFIG_DEBUG
-                k_oops();
-#endif
-
-                return false;
-            }
-        }
-
-        if (++size > maxSizeReachedAtStartup) {
-            maxSizeReachedAtStartup = size;
-        }
-
-        return map.insert(std::make_pair(key, value)).second;
-    }
+    /**
+     * @return false if the key already exists or the map is full
+     */
+    bool Insert(const KeyType& key, const ValueType& value) { return Emplace(key, ValueType(value)); }
 
     bool Set(const KeyType& key, const ValueType& value) {
-        if (map.contains(key)) {
-            map[key] = value;
-            return true;
+        ValueType* existing = GetPtr(key);
+        if (existing == nullptr) {
+            return false;
         }
 
-        return false;
+        *existing = value;
+        return true;
     }
 
+    /**
+     * @return false if the key already exists or the map is full
+     */
     bool Emplace(const KeyType& key, ValueType&& value) {
-        if (!isMainThreadCurrent()) {
-            if (!map.contains(key) && size > maxSizeReachedAtStartup) {
-                printk(
-                    "Attempted to emplace more than the maximum size of the hashmap post-startup\n"); // LOG doesn't work well in templates
-#ifdef CONFIG_DEBUG
-                k_oops();
-#endif
-                return false;
-            }
+        if (Contains(key)) {
+            return false;
         }
-        if (++size > maxSizeReachedAtStartup) {
-            maxSizeReachedAtStartup = size;
+
+        if (size == Capacity) {
+            return false;
         }
-        return map.emplace(key, std::move(value)).second;
+
+        entries[size++] = Entry(key, std::move(value));
+        return true;
     }
 
     bool Remove(const KeyType& key) {
-        size--;
-        return map.erase(key);
+        const std::size_t index = indexOf(key);
+        if (index == size) {
+            return false;
+        }
+
+        // Fill the hole with the last entry
+        --size;
+        if (index != size) {
+            entries[index] = std::move(entries[size]);
+        }
+        entries[size] = Entry{};
+        return true;
     }
 
     std::optional<ValueType> Get(const KeyType& key) const {
-        if (!map.contains(key)) {
+        const std::size_t index = indexOf(key);
+        if (index == size) {
             return std::nullopt;
         }
 
-        return map.at(key);
+        return entries[index].second;
     }
 
     ValueType* GetPtr(const KeyType& key) {
-        if (!map.contains(key)) {
-            return nullptr;
-        }
-
-        return &map.at(key);
+        const std::size_t index = indexOf(key);
+        return index == size ? nullptr : &entries[index].second;
     }
 
-    bool Contains(KeyType key) const { return map.contains(key); }
+    bool Contains(const KeyType& key) const { return indexOf(key) != size; }
 
     [[nodiscard]] std::size_t Size() const { return size; }
 
-    typename std::unordered_map<KeyType, ValueType>::iterator begin() { return map.begin(); }
+    Entry* begin() { return entries.data(); }
 
-    typename std::unordered_map<KeyType, ValueType>::iterator end() { return map.end(); }
+    Entry* end() { return entries.data() + size; }
 
     // Please don't add a [] operator. It can be unintentionally abused
     // Can unintentionally assign new keys to the map, and handling a failing contains check
@@ -105,9 +100,15 @@ class CHashMap {
     // - Aaron
 
   private:
-    std::unordered_map<KeyType, ValueType> map;
+    std::array<Entry, Capacity> entries{};
     std::size_t size = 0;
-    std::size_t maxSizeReachedAtStartup = 0;
 
-    bool isMainThreadCurrent() { return strncmp(k_thread_name_get(k_current_get()), "main", 4) == 0; }
+    // Returns size when the key isn't present
+    std::size_t indexOf(const KeyType& key) const {
+        std::size_t index = 0;
+        while (index < size && !(entries[index].first == key)) {
+            ++index;
+        }
+        return index;
+    }
 };

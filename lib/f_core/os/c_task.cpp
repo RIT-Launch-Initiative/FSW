@@ -30,16 +30,22 @@ static void taskEntryWrapper(void* taskObj, void*, void*) {
 CTask::CTask(const char* name, int priority, int stackSize, int sleepTimeMs)
     : name(name), priority(priority), stackSize(stackSize), sleepTimeMs(sleepTimeMs) {}
 
-CTask::~CTask() {
+CTask::~CTask() { Stop(); }
+
+void CTask::Stop() {
+    if (stack == nullptr) {
+        return;
+    }
+
+    // Abort first so no tenant is still running while it gets cleaned up
+    k_thread_abort(taskId);
+
     for (CRunnableTenant* tenant : tenants) {
         tenant->Cleanup();
     }
 
-    k_thread_abort(&thread);
-    if (stack != nullptr) {
-        k_thread_stack_free(stack);
-        stack = nullptr;
-    }
+    k_thread_stack_free(stack);
+    stack = nullptr;
 }
 
 void CTask::Initialize() {
@@ -58,10 +64,12 @@ void CTask::Initialize() {
     }
 
     taskId =
-        k_thread_create(&thread, stack, stackSize, taskEntryWrapper, this, nullptr, nullptr, priority, 0, K_NO_WAIT);
+        k_thread_create(&thread, stack, stackSize, taskEntryWrapper, this, nullptr, nullptr, priority, 0, K_FOREVER);
 
     k_thread_name_set(taskId, name);
 }
+
+void CTask::Start() { k_thread_start(taskId); }
 
 void CTask::AddTenant(CRunnableTenant& tenant) { tenants.push_back(&tenant); }
 

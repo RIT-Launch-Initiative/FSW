@@ -1,6 +1,7 @@
 #include "c_downlink_scheduler_tenant.h"
 
 #include <n_autocoder_network_defs.h>
+#include <zephyr/logging/log.h>
 
 LOG_MODULE_REGISTER(CDownlinkSchedulerTenant);
 

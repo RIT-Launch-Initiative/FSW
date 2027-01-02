@@ -93,7 +93,7 @@ class CSensorModule : public CProjectConfiguration {
 #endif
 
     // Tasks
-    CTask networkTask{"Networking Task", 15, 3072, 10};
-    CTask sensingTask{"Sensing Task", 14, 4096, 10};
-    CTask dataLogTask{"Data Logging Task", 13, 4096, 5};
+    CTask networkTask{"Networking Task", 14, 3072, 10};
+    CTask sensingTask{"Sensing Task", 13, 4096, 10};
+    CTask dataLogTask{"Data Logging Task", 12, 4096, 5};
 };
